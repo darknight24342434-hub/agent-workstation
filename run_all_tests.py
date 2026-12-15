@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run test suites across all packages in the agent-workstation monorepo."""
+"""Run test suites across all three packages in the agent-workstation monorepo."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 PACKAGES = [
     ("llmt", ROOT / "packages" / "llmt", ["tests"], None),
     ("agent-memory-graph", ROOT / "packages" / "agent-memory-graph", ["tests"], "src"),
+    ("bot-forge", ROOT / "packages" / "bot-forge", ["tests", "web/tests"], None),
 ]
 
 

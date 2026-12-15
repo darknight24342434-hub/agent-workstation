@@ -1,0 +1,3458 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MyBots｜我的 AI 團隊</title>
+<style>
+:root{
+  --bg:#f4f4f1; --panel:#ffffff; --panel2:#f0f1ee; --ink:#1d2024; --muted:#5a626b; --line:#d6d9d4;
+  --accent:#2c5f8f; --accent-ink:#ffffff; --ok:#1c7541; --ok-bg:#e3f2e8; --warn:#8a5a00; --warn-bg:#fbf0d4;
+  --bad:#b0231b; --bad-bg:#fbe4e1; --focus:#1a62d6; --you:#e7eef6; --bot:#f2f2ee; --obs:#f6ecd9;
+  --font:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Noto Sans TC","Microsoft JhengHei",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16181b; --panel:#1e2125; --panel2:#262a2f; --ink:#e7e9ec; --muted:#a2aab4; --line:#3a4047;
+    --accent:#6aa5dc; --accent-ink:#0d1722; --ok:#62c98a; --ok-bg:#183326; --warn:#e0b24e; --warn-bg:#3a2f12;
+    --bad:#ff8a80; --bad-bg:#40201d; --focus:#7db3ff; --you:#23323f; --bot:#262a2f; --obs:#3a3220;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);min-height:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.top h1{font-size:17px;margin:0;font-weight:700}
+.top .sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#banner{display:none;flex:none;padding:8px 14px;background:var(--bad-bg);color:var(--bad);border-bottom:1px solid var(--bad);font-weight:600;gap:10px;align-items:center;flex-wrap:wrap}
+#banner.show{display:flex}
+#toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:50;display:none;overflow-wrap:anywhere}
+#toast.show{display:block}
+#tabs{display:none;flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+#tabs button{flex:1;padding:10px 4px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;color:var(--muted)}
+#tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px);gap:0}
+.col{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
+.col:last-child{border-right:0}
+.colhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.colhead h2{font-size:15px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.scroll{flex:1;min-height:0;overflow:auto;padding:10px 12px}
+.empty{color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+button.primary,button.small,button.ghost,button.danger{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:5px 11px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:2px 9px;font-size:13px}
+button.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+.txt,select,textarea{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:6px 9px}
+textarea{resize:vertical;min-height:70px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
+.bc-list{display:flex;flex-direction:column;gap:6px}
+.botcard{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 9px;border:1px solid var(--line);background:var(--panel);border-radius:9px;min-width:0}
+.botcard.sel{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent);background:var(--you)}
+.botcard.broken{opacity:.7}
+.avatar{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px}
+.avatar.big{width:44px;height:44px;font-size:20px}
+.bc-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.bc-name{font-weight:600;overflow-wrap:anywhere}
+.bc-sub{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.bc-status{flex:none;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);max-width:92px;text-align:right}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.s-accepted{background:var(--accent)} .s-executed{background:var(--warn)} .s-qc_pass{background:var(--ok)}
+.s-failed{background:var(--bad)} .s-unknown{background:var(--muted);outline:2px dotted var(--muted);outline-offset:1px}
+.badge{flex:none;font-size:11px;padding:0 6px;border-radius:9px;border:1px solid var(--accent);color:var(--accent);font-weight:700}
+.badge.opt{border-color:var(--muted);color:var(--muted)}
+.group{margin-bottom:10px}
+.ghead{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.gtoggle{flex:1;min-width:0;text-align:left;border:0;background:none;font-weight:700;padding:4px 2px;overflow-wrap:anywhere}
+.gtoggle .cnt{font-weight:400;color:var(--muted)}
+.gtoggle .miss{font-weight:600;color:var(--warn);margin-left:6px;font-size:12px}
+.gscope{font-size:12px;color:var(--muted);margin:0 0 5px 2px;overflow-wrap:anywhere}
+.sect-title{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px;text-transform:none}
+.paircard{display:block;width:100%;text-align:left;padding:6px 9px;border:1px solid var(--line);background:var(--panel);border-radius:9px;margin-bottom:6px}
+.paircard.sel{border-color:var(--accent);background:var(--you)}
+.paircard small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.task{border:1px solid var(--line);border-radius:10px;margin-bottom:14px;background:var(--panel)}
+.thead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel2);border-radius:10px 10px 0 0;font-size:12px;color:var(--muted)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:var(--ink);background:var(--panel)}
+.step.done{border-color:var(--ok);color:var(--ok)} .step.active{border-color:var(--accent);color:var(--accent)}
+.step.fail{border-color:var(--bad);color:var(--bad)} .step.unknown{border-style:dotted}
+.bubble{margin:8px 10px;padding:8px 10px;border-radius:9px;background:var(--bot);overflow-wrap:anywhere}
+.bubble.you{background:var(--you)}
+.bubble .who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.clamp{max-height:calc(1.55em * 12);overflow:hidden}
+.note{margin:6px 10px;padding:6px 9px;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.note.ok{background:var(--ok-bg);color:var(--ok)} .note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.bad{background:var(--bad-bg);color:var(--bad)} .note.info{background:var(--panel2);color:var(--muted)}
+details.arts{margin:6px 10px 10px;font-size:13px}
+details.arts summary{cursor:pointer;font-weight:600}
+.art{margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;overflow-wrap:anywhere}
+.mono{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;word-break:break-all}
+.composer{flex:none;border-top:1px solid var(--line);padding:8px 12px;background:var(--panel)}
+.composer .crow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.composer .crow .count{flex:1;font-size:12px;color:var(--muted)}
+.count.over{color:var(--bad);font-weight:700}
+.msgline{margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+.msgline:empty{display:none}
+.msg{margin-bottom:10px;padding:8px 10px;border-radius:9px;background:var(--bot);overflow-wrap:anywhere}
+.msg.obs{background:var(--obs);border:1px dashed var(--warn)}
+.msg .who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.mem{margin-bottom:12px}
+.mem h3,.cfgsec h3{font-size:14px;margin:0 0 4px}
+.mline{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px dotted var(--line)}
+.mline span.t{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.addrow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.addrow .txt{flex:1;min-width:120px}
+.addrow input[type="date"]{width:auto;flex:none}
+.hint{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.routine{border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin-bottom:8px;overflow-wrap:anywhere}
+.routine .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.routine .rname{font-weight:600;flex:1;min-width:0}
+.switch{border:1px solid var(--line);border-radius:14px;padding:2px 12px;background:var(--panel2);font-size:13px}
+.switch[aria-checked="true"]{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:700}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-in{padding:14px 16px;max-height:calc(100dvh - 26px);overflow:auto}
+.dlg-title{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.form-err{margin-top:8px;color:var(--bad);font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.form-err:empty{display:none}
+.kv{display:flex;gap:8px;font-size:14px;margin:3px 0}
+.kv b{flex:none;min-width:5.5em;color:var(--muted);font-weight:600}
+.kv span{min-width:0;overflow-wrap:anywhere}
+.viol{margin:4px 0 0 18px;padding:0}
+.attach{margin-top:6px;border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+.attach.drag{border-color:var(--accent);background:var(--you)}
+.arow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0}
+.arow .aname{flex:1;min-width:8em;overflow-wrap:anywhere}
+.bar{flex:none;width:90px;height:6px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.ast{overflow-wrap:anywhere}
+.ast.failed{color:var(--bad)} .ast.done{color:var(--ok)}
+.picklist{max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px 6px;margin:4px 0}
+label.pickrow{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+#colRuns{display:none}
+main[data-tab="runs"]{display:block}
+main[data-tab="runs"] .col{display:none}
+main[data-tab="runs"] #colRuns{display:flex;height:100%;border-right:0}
+.topnav{margin-left:auto;display:flex;gap:6px}
+.topnav button{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 12px;font-weight:600;color:var(--muted)}
+.topnav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chiefcard{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;margin-bottom:12px;border:2px solid var(--accent);background:var(--you);border-radius:10px;min-width:0}
+.chiefcard[disabled]{border-style:dashed;background:var(--panel2)}
+.runbox{max-width:1100px;margin:0 auto}
+.legend{font-size:12px;color:var(--muted);margin:2px 0 8px;display:flex;gap:4px 14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.rt-running{background:var(--accent)} .rt-paused{background:var(--warn)} .rt-done{background:var(--ok)} .rt-failed{background:var(--bad)} .rt-unknown{background:var(--muted)}
+.runrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:4px 10px;align-items:center;width:100%;text-align:left;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);background:var(--panel);border-radius:9px}
+.runrow:hover{border-color:var(--accent)}
+.runrow .rr-req{overflow-wrap:anywhere}
+.runrow .rr-st{display:inline-flex;align-items:center;gap:5px}
+.runrow .rr-sub{font-size:12px;color:var(--muted)}
+.rbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.rbar select{width:auto}
+.rbar .sp{flex:1}
+.tree{position:relative;display:flex;flex-direction:column;gap:26px;padding:6px 0}
+.tree svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.tree .link{fill:none;stroke:var(--muted);stroke-width:1.4}
+.tlayer{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;position:relative;z-index:1}
+.node{width:min(300px,100%);border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;min-width:0;overflow-wrap:anywhere}
+.node.wide{width:100%}
+.node.n-failed{border-color:var(--bad)} .node.n-pass{border-color:var(--ok)} .node.n-run{border-color:var(--accent)} .node.n-skipped{opacity:.65;border-style:dashed}
+.node .nk{font-size:12px;color:var(--muted);font-weight:700}
+.node .nwho{display:flex;align-items:center;gap:8px;margin:3px 0}
+.nbadge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:9px;padding:0 8px}
+.node .nbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.nup{font-size:12px;color:var(--muted);margin-top:2px}
+.ndetail{margin-top:6px;border-top:1px dotted var(--line);padding-top:6px;font-size:13px}
+.childbox{margin-top:8px;border-left:3px solid var(--accent);padding-left:10px}
+.hold{background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:12px;border-radius:9px;padding:0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:9px;padding:0 8px;background:var(--panel2);overflow-wrap:anywhere}
+/* ==== WO3（2026-10-19）三分頁：開 agent 格列、對話串、成果區、進度監控、額度列 ==== */
+#colMon{display:none}
+main[data-tab="mon"]{display:block}
+main[data-tab="mon"] .col{display:none}
+main[data-tab="mon"] #colMon{display:flex;height:100%;border-right:0}
+#agentDock{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 14px}
+#agentDock[hidden]{display:none}
+.dockhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dockhead .gtoggle{flex:none}
+.dockhead .hint{flex:1;min-width:0}
+.dockcells{display:flex;gap:8px;overflow-x:auto;padding:6px 0 2px}
+.dockcells[hidden]{display:none}
+.cell{flex:0 0 230px;border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.cell.att{border-color:var(--warn);box-shadow:inset 0 3px 0 var(--warn)}
+.cell.att-failure{border-color:var(--bad);box-shadow:inset 0 3px 0 var(--bad)}
+.cell .chead{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.cell .chead .cname{flex:1;min-width:0}
+.cell .cline{font-size:12px;color:var(--muted);margin-top:3px;max-height:3.2em;overflow:hidden}
+.cell .ctitle{font-size:13px;margin-top:2px}
+.ag-working{background:var(--accent)} .ag-blocked{background:var(--bad)} .ag-waiting{background:var(--warn)} .ag-done{background:var(--ok)} .ag-unknown{background:var(--muted)}
+.attn{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;background:var(--warn-bg);color:var(--warn);margin-top:3px}
+.attn.attn-failure,.attn.attn-interruption{background:var(--bad-bg);color:var(--bad)}
+.fakeflag{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;background:var(--warn-bg);color:var(--warn)}
+.wpanel{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 14px;padding:8px 10px}
+.wpanel > h3{font-size:15px;margin:2px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wpanel > h3 .hint{font-weight:400}
+.outrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
+.outrow:last-child{border-bottom:0}
+.outrow .opath{flex:1;min-width:10em}
+.qctable{width:100%;border-collapse:collapse;font-size:13px}
+.qctable th,.qctable td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.qctable th{color:var(--muted);font-weight:600}
+.v-pass{color:var(--ok);font-weight:700} .v-fail{color:var(--bad);font-weight:700} .v-human{color:var(--warn);font-weight:700}
+.evfilter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.evfilter label.pickrow{display:inline-flex}
+.ev{border-left:4px solid var(--line);padding:6px 10px;margin:0 0 10px;background:var(--bot);border-radius:0 9px 9px 0;overflow-wrap:anywhere}
+.ev .evhead{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.ev .evtitle{font-weight:700;margin:2px 0}
+.ev .evtype{font-weight:700;border:1px solid var(--line);border-radius:9px;padding:0 7px;background:var(--panel)}
+.ev .evbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ev.t-request{border-left-color:var(--accent);background:var(--you)}
+.ev.t-plan{border-left-color:var(--accent)}
+.ev.t-dispatch,.ev.t-handoff{border-left-color:var(--muted)}
+.ev.t-worker_done,.ev.t-merge_ready{border-left-color:var(--ok)}
+.ev.t-qc{border-left-color:var(--warn);background:var(--obs)}
+.ev.t-escalation,.ev.t-question,.ev.t-decision_gate{border-left-color:var(--bad)}
+.ev.depth1{margin-left:18px} .ev.depth2{margin-left:36px}
+.taskrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr) minmax(0,1.2fr);gap:4px 10px;align-items:center;width:100%;text-align:left;padding:7px 10px;margin-bottom:6px;border:1px solid var(--line);background:var(--panel);border-radius:9px}
+.taskrow:hover{border-color:var(--accent)}
+.qrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.qcard{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.qcard.lv-bad{border-color:var(--bad);background:var(--bad-bg)}
+.qcard.lv-warn{border-color:var(--warn)}
+.qcard .qname{font-weight:700;display:flex;gap:6px;align-items:center}
+.qwin{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.4em;gap:6px;align-items:center;font-size:12px;margin-top:4px}
+.meter{height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.meter .fill{height:100%;background:var(--ok)}
+.meter .fill.lv-warn{background:var(--warn)} .meter .fill.lv-bad{background:var(--bad)}
+.lvtext-bad{color:var(--bad);font-weight:700} .lvtext-warn{color:var(--warn);font-weight:700}
+.usebar{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.usebar .meter{flex:1;max-width:420px;height:10px}
+.hist{display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--line);min-width:120px;flex:1;max-width:360px}
+.hist span{display:block;height:100%}
+.h-pass{background:var(--ok)} .h-run{background:var(--accent)} .h-fail{background:var(--bad)}
+.h-pend{background:transparent;border-left:1px dashed var(--muted)}
+.mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;padding:3px 0}
+.mrow .mlabel{min-width:8em;font-weight:600}
+.warnlist{margin:0;padding-left:18px}
+.peeklist{max-height:50vh;overflow:auto}
+.peektext{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:8px;background:var(--panel2)}
+@media (max-width:899.98px){
+  #tabs{display:flex}
+  .cell{flex-basis:200px}
+  .taskrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ev.depth1,.ev.depth2{margin-left:8px}
+  main{display:block}
+  .col{display:none;height:100%;border-right:0}
+  main[data-tab="bots"] #colBots,main[data-tab="tasks"] #colTasks,main[data-tab="cfg"] #colCfg{display:flex}
+  .top .sub{display:none}
+  .topnav{display:none}
+  .tree svg.links{display:none}
+  .tlayer{flex-direction:column;align-items:stretch}
+  .node{width:100%}
+  .runrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .runrow .rr-req{grid-column:1 / -1;order:3}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MyBots</h1>
+  <span class="sub">工作台派單與開 agent、任務看板看對話串與成果、進度監控看用量與額度；任務一律經 8791 派工與獨立品管</span>
+  <nav class="topnav" aria-label="主要區塊">
+    <button type="button" id="navBench" aria-pressed="true">工作台</button>
+    <button type="button" id="navRuns" aria-pressed="false">任務看板</button>
+    <button type="button" id="navMon" aria-pressed="false">進度監控</button>
+  </nav>
+</header>
+<div id="banner" role="alert"></div>
+<nav id="tabs" role="tablist" aria-label="版面分頁">
+  <button type="button" role="tab" data-tab="bots" aria-selected="true">Bot</button>
+  <button type="button" role="tab" data-tab="tasks" aria-selected="false">任務</button>
+  <button type="button" role="tab" data-tab="cfg" aria-selected="false">設定</button>
+  <button type="button" role="tab" data-tab="runs" aria-selected="false">看板</button>
+  <button type="button" role="tab" data-tab="mon" aria-selected="false">監控</button>
+</nav>
+<section id="agentDock" aria-label="開 agent">
+  <div class="dockhead"><button type="button" class="gtoggle" id="dockToggle" aria-expanded="true">開 agent</button><span class="hint" id="dockSrc"></span><button type="button" class="primary small" id="btnLaunch">＋開一格</button></div>
+  <div id="dockCells" class="dockcells"></div>
+</section>
+<main id="main" data-tab="bots">
+  <section class="col" id="colBots" aria-label="Bot 與互驗串">
+    <div class="colhead"><h2>Bot</h2><button type="button" class="small ghost" id="btnReload">重新整理</button><button type="button" class="primary" id="btnCreate">＋建立</button></div>
+    <div class="scroll">
+      <div id="chiefHost"></div>
+      <div id="botList" class="bc-list"></div>
+      <h3 class="sect-title">互驗串</h3>
+      <div id="pairList"></div>
+    </div>
+  </section>
+  <section class="col" id="colTasks" aria-label="任務串">
+    <div class="colhead" id="centerHead"><h2>任務串</h2></div>
+    <div class="scroll" id="thread"></div>
+    <div class="composer" id="composer" hidden>
+      <label for="taskInput" id="composerLabel">派任務</label>
+      <textarea id="taskInput" rows="3" maxlength="20000" aria-describedby="taskCount"></textarea>
+      <div id="attachHost" class="attach"></div>
+      <div class="crow"><span class="count" id="taskCount">0 / 8000</span><button type="button" class="primary" id="btnSend">送出</button></div>
+      <div id="assignMsg" class="msgline" role="alert"></div>
+    </div>
+  </section>
+  <section class="col" id="colCfg" aria-label="設定">
+    <div class="colhead"><h2>設定</h2></div>
+    <div id="cfgMsg" class="msgline" role="alert" style="padding:0 12px"></div>
+    <div class="scroll" id="cfgBody"></div>
+  </section>
+  <section class="col" id="colRuns" aria-label="任務看板">
+    <div class="colhead" id="runsHead"><h2>任務看板</h2></div>
+    <div class="scroll" id="runsBody"></div>
+  </section>
+  <section class="col" id="colMon" aria-label="進度監控">
+    <div class="colhead" id="monHead"><h2>進度監控</h2></div>
+    <div class="scroll" id="monBody"></div>
+  </section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg-in" id="dlgBox"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+(function () {
+'use strict';
+
+// ==== SECTION: CONSTANTS ====
+const VERBS = ['bots', 'bot', 'tasks', 'task', 'pairs', 'pair', 'runs', 'run', 'create', 'assign', 'memory-add', 'memory-forget', 'routine-set', 'upload', 'run-start', 'run-control'];
+const WRITE_VERBS = ['create', 'assign', 'memory-add', 'memory-forget', 'routine-set', 'upload', 'run-start', 'run-control'];
+// WO3（2026-10-19）三分頁看板的動詞：由 web/board_api.py 回答，另成一張表（8791 的 bots-bridge 照這張表分流）。
+// 還沒接上的後端回 BAD_VERB，頁面改顯示「後端未接」或用現有 run 資料組簡版，不會壞掉。
+const BOARD_VERBS = ['thread', 'monitor', 'agents', 'quota', 'peek', 'agent-launch'];
+const BOARD_WRITE_VERBS = ['agent-launch'];
+// 工單 1（WO1）的人機介入動詞：回答 ask、決定決策閘。由 forge.py json 回答（8791 要另外放行，見接線補丁）。
+const PROTOCOL_VERBS = ['reply', 'gate-resolve', 'run-control']; // run-control 這裡只用 approve（人工判通過，理由必填）
+const AGENT_POLL_MS = 12000; // 不用 10000：那是互驗串輪詢的週期，測試靠它辨認
+const MON_POLL_MS = 15000;
+const EVENT_LABEL = {
+  request: 'Operator需求', plan: '想法與分工', dispatch: '指令', handoff: '交給團隊', worker_done: '交回成果',
+  merge_ready: '完成', qc: '品管互驗', question: '提問 ask', reply: '回答 reply', decision_gate: '決策閘',
+  escalation: '升級／暫停', status: '狀態', heartbeat: '工作紀錄', pair: '互驗串'
+};
+const EVENT_GROUPS = [['talk', '想法與指令', ['request', 'plan', 'dispatch', 'handoff', 'question', 'reply', 'decision_gate', 'escalation']],
+  ['done', '交回成果', ['worker_done', 'merge_ready', 'status']], ['qc', '品管互驗', ['qc']], ['log', '工作紀錄', ['heartbeat']]];
+const OUTCOME_LABEL = { succeeded: '成功', failed: '失敗', running: '進行中' };
+const AGENT_STATE_LABEL = { working: '工作中', blocked: '卡住', waiting: '等回覆', done: '完成', unknown: '不明' };
+const ATTN_LABEL = { guidance: '要指引', input: '要輸入', approval: '要放行', failure: '失敗', interruption: '被中斷', stale: '太久沒動' };
+const LAUNCH_ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex', agy: 'Gemini（agy）', pcs_local: '本地模型' };
+const LEVEL_TEXT = { ok: '正常', warn: '偏低', bad: '低於門檻', unknown: '查無' };
+const TASK_MAX = 8000;
+const LINE_MAX = 400;
+const POLL_MS = 10000;
+const RUNS_POLL_MS = 15000;
+const MAX_TASKS_DEFAULT = 15;
+const ADD_BRIEF_MAX = 4000;
+const REQUIRE_MAX = 12;
+const BLOCK_MS = 10000;
+const STATE_TEXT = { accepted: '已受理', executed: '已執行，待品管', qc_pass: '品管通過', failed: '失敗', unknown: '結果不明' };
+const TIER_LABEL = { profile: '常駐', log: '日誌', note: '筆記' };
+const ENGINE_LABEL = { claude: 'Claude', codex: 'Codex', agy: 'Gemini（agy）' };
+const FAMILY = { claude: 'Anthropic', codex: 'GPT（OpenAI）', agy: 'Google' };
+const MODEL_HINTS = {
+  claude: ['haiku', 'sonnet', 'opus'],
+  codex: ['gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'],
+  agy: ['gemini-4-argon-low', 'gemini-4-argon-medium', 'gemini-4-argon-high', 'gemini-3.8-flash-low', 'gemini-3.8-flash-medium', 'gemini-3.8-flash-high']
+};
+const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const BAD_CHAR_RE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029]/;
+const BAD_CHAR_LINE_RE = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/;
+const TEAM_NOTE = '這張是舊流程的團隊任務：分工單出來後要逐項到隊員卡片按派任務送出。新的團隊任務會自動照單派出，進度看「任務看板」。';
+const TEAM_NOTE_RE = /^你是.+的主 PM。隊員：/;
+
+const $ = function (id) { return document.getElementById(id); };
+
+const st = {
+  bots: [], teams: null, botsError: null, pairs: [], pairsError: null,
+  sel: null, mode: 'tasks', pairSel: null, pairData: null, pairError: null,
+  tasks: [], tasksError: null, details: new Map(), cfg: null, cfgError: null,
+  collapsed: new Set(), expandedText: new Set(), openArts: new Set(),
+  routineNotes: {}, teamDraft: {}, att: null, teamAtt: {}, loadSeq: 0, pollTimer: null, polling: false,
+  pairTimer: null, pairPolling: false,
+  runs: [], runsError: null, runFilter: 'all', runSel: null, runData: null, runError: null, runSeq: 0,
+  runsTimer: null, runsPolling: false, nodeOpen: new Set(), nodeTasks: new Map(), lastRoute: '',
+  maxTasks: 0, runDrafts: {}, runAtt: {}, runReq: new Set(), runsView: '',
+  submitting: false, blockUntil: 0, blockTimer: null, renderQueued: false, stick: true,
+  // WO3：對話串、單一任務串、進度監控、額度、開 agent 格
+  thread: null, threadKey: '', threadError: null, threadSeq: 0, threadSimple: false, evShow: new Set(['talk', 'done', 'qc']),
+  evRun: 'all', pairOpen: new Map(), taskSel: null, soloTasks: [], soloError: null,
+  mon: null, monError: null, quota: null, quotaError: null, monTimer: null, monPolling: false,
+  agents: null, agentsError: null, agentTimer: null, agentPolling: false, dockOpen: true
+};
+
+// ==== SECTION: TOKEN_API ====
+// 令牌只放在這個變數；不落地儲存、不放進畫面。
+let token = '';
+let tokenPromise = null;
+
+class ApiError extends Error {
+  constructor(kind, status, code, message, data) {
+    super(message);
+    this.kind = kind; this.status = status; this.code = code; this.data = data || null;
+  }
+}
+
+function maskSecrets(text) {
+  let s = String(text);
+  if (token && s.indexOf(token) >= 0) s = s.split(token).join('<已遮蔽>');
+  return s;
+}
+
+async function fetchToken() {
+  if (!tokenPromise) {
+    tokenPromise = (async function () {
+      let res;
+      try {
+        res = await fetch('/agent/api/session', { cache: 'no-store', credentials: 'same-origin' });
+      } catch (e) {
+        throw new ApiError('network', 0, 'NETWORK', '連不上總控台');
+      }
+      if (!res.ok) throw new ApiError('http', res.status, 'SESSION_FAILED', '取得工作階段失敗（HTTP ' + res.status + '）');
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!data || typeof data.token !== 'string' || !data.token.trim()) {
+        throw new ApiError('http', res.status, 'SESSION_FAILED', '工作階段回應格式不對');
+      }
+      token = data.token;
+      return true;
+    })().finally(function () { tokenPromise = null; });
+  }
+  return tokenPromise;
+}
+
+async function sendOnce(verb, payload) {
+  let res;
+  try {
+    res = await fetch('/bots/api/' + verb, {
+      method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Agent-Loop-Token': token },
+      body: JSON.stringify(payload || {})
+    });
+  } catch (e) {
+    throw new ApiError('network', 0, 'NETWORK', '連不上總控台');
+  }
+  let data = null;
+  try { data = await res.clone().json(); } catch (e) { data = null; }
+  return { res: res, data: data };
+}
+
+function tokenRejected(r) {
+  return r.res.status === 403 && r.data && typeof r.data === 'object' &&
+    String(r.data.error || r.data.message || '').indexOf('agent loop token required') >= 0;
+}
+
+function finishResult(r) {
+  const data = r.data, status = r.res.status;
+  if (r.res.ok && data && data.ok === true) return data;
+  if (data && typeof data === 'object' && data.ok === false) {
+    throw new ApiError('api', status, String(data.code || 'ERROR'), String(data.message || ''), data);
+  }
+  if (status === 504) throw new ApiError('http', 504, 'TIMEOUT', '8791 回覆逾時', null);
+  throw new ApiError('http', status, 'HTTP_' + status, '伺服器回應異常（HTTP ' + status + '），內容不是預期格式', null);
+}
+
+// 讀取請求遇到令牌被拒：重取令牌後重試同一請求一次。寫入請求不自動重試，改請使用者再按一次。
+async function api(verb, payload) {
+  if (VERBS.indexOf(verb) < 0) throw new Error('不在白名單的動詞');
+  const isWrite = WRITE_VERBS.indexOf(verb) >= 0;
+  if (!token) await fetchToken();
+  let r = await sendOnce(verb, payload);
+  if (tokenRejected(r)) {
+    await fetchToken();
+    if (isWrite) throw new ApiError('token', 403, 'TOKEN_REFRESHED', '工作階段令牌已更新，這次沒有送出，請再按一次');
+    r = await sendOnce(verb, payload);
+  }
+  return finishResult(r);
+}
+
+// 看板動詞（WO3）走同一條請求路徑與令牌規則，只是白名單換成 BOARD_VERBS。
+async function boardApi(verb, payload) {
+  if (BOARD_VERBS.indexOf(verb) < 0) throw new Error('不在看板白名單的動詞');
+  const isWrite = BOARD_WRITE_VERBS.indexOf(verb) >= 0;
+  if (!token) await fetchToken();
+  let r = await sendOnce(verb, payload);
+  if (tokenRejected(r)) {
+    await fetchToken();
+    if (isWrite) throw new ApiError('token', 403, 'TOKEN_REFRESHED', '工作階段令牌已更新，這次沒有送出，請再按一次');
+    r = await sendOnce(verb, payload);
+  }
+  return finishResult(r);
+}
+
+// 人機介入（寫入）：只在確認框之後呼叫；令牌被拒不自動重送。
+async function protoApi(verb, payload) {
+  if (PROTOCOL_VERBS.indexOf(verb) < 0) throw new Error('不在介入動詞白名單');
+  if (!token) await fetchToken();
+  const r = await sendOnce(verb, payload);
+  if (tokenRejected(r)) {
+    await fetchToken();
+    throw new ApiError('token', 403, 'TOKEN_REFRESHED', '工作階段令牌已更新，這次沒有送出，請再按一次');
+  }
+  return finishResult(r);
+}
+
+// 後端還沒認得這個動詞（8791 尚未接上 board_api）
+function notWired(e) { return e instanceof ApiError && e.code === 'BAD_VERB'; }
+
+// ==== SECTION: TEXT_OUT ====
+// 所有來自 API 的文字只經過這幾個函式進畫面：textContent，不做任何標記轉換。
+function S(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v.replace(CTRL_RE, '�');
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try { return JSON.stringify(v).replace(CTRL_RE, '�'); } catch (e) { return ''; }
+}
+
+function setText(node, v) { node.textContent = maskSecrets(S(v)); return node; }
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) setText(n, text);
+  return n;
+}
+
+function put(parent) {
+  for (let i = 1; i < arguments.length; i++) {
+    const c = arguments[i];
+    if (c === null || c === undefined || c === false) continue;
+    if (Array.isArray(c)) c.forEach(function (x) { if (x) parent.appendChild(x); });
+    else parent.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return parent;
+}
+
+function btn(label, cls, onclick) {
+  const b = el('button', cls || '', label);
+  b.type = 'button';
+  if (onclick) b.addEventListener('click', onclick);
+  return b;
+}
+
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+
+function kv(k, v) { return put(el('div', 'kv'), el('b', '', k), el('span', '', v)); }
+
+function codeLen(s) { return Array.from(s).length; }
+
+function avatarNode(bot, big) {
+  const a = bot && bot.avatar && typeof bot.avatar === 'object' ? bot.avatar : {};
+  const base = S(a.initial) || S(bot && bot.name) || S(bot && bot.id) || '?';
+  const n = el('span', big ? 'avatar big' : 'avatar', Array.from(base)[0] || '?');
+  n.style.background = HEX_RE.test(S(a.color)) ? a.color : '#5b6470';
+  n.setAttribute('aria-hidden', 'true');
+  return n;
+}
+
+function botName(b) { return S(b && (b.name || b.id)); }
+function engineText(b) { return [ENGINE_LABEL[b.engine] || S(b.engine), S(b.model)].filter(Boolean).join(' · '); }
+function when(at) { return S(at).replace('T', ' '); }
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  setText(t, msg); t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 4000);
+}
+
+function showBanner(msg, retry) {
+  const b = $('banner');
+  clear(b);
+  put(b, el('span', '', msg), retry ? btn('重試', 'small', function () { hideBanner(); retry(); }) : null);
+  b.classList.add('show');
+}
+function hideBanner() { $('banner').classList.remove('show'); clear($('banner')); }
+
+function errText(e) {
+  if (e instanceof ApiError) {
+    if (e.kind === 'network') return '連不上總控台';
+    if (e.kind === 'token') return e.message;
+    if (e.kind === 'api') return e.code + '：' + e.message;
+    return e.message + (e.code ? '（' + e.code + '）' : '');
+  }
+  return '發生未預期的錯誤：' + (e && e.message ? e.message : '');
+}
+
+function onApiError(e, retry) {
+  if (e instanceof ApiError && e.kind === 'network') showBanner('連不上總控台', retry);
+}
+
+// ==== SECTION: DIALOG ====
+// o: {title, build(ctx)->[nodes], ok, cancel, submit()->null|string|Promise, hideOk}
+function modal(o) {
+  return new Promise(function (resolve) {
+    const dlg = $('dlg'), box = $('dlgBox'), prev = document.activeElement;
+    clear(box);
+    let result = false, busy = false;
+    const title = el('h2', 'dlg-title', o.title);
+    title.id = 'dlgTitle';
+    const err = el('div', 'form-err');
+    err.setAttribute('role', 'alert');
+    const okb = btn(o.ok || '確認', 'primary');
+    const cb = btn(o.cancel || '取消', '', function () { if (!busy) dlg.close(); });
+    const ctx = { ok: okb, cancel: cb, err: err, focus: null, close: function (v) { result = !!v; dlg.close(); } };
+    const body = o.build ? o.build(ctx) : [];
+    okb.addEventListener('click', async function () {
+      if (busy) return;
+      setText(err, '');
+      if (o.submit) {
+        busy = true; okb.disabled = true; cb.disabled = true;
+        let msg = null;
+        try { msg = await o.submit(); } catch (e) { msg = errText(e); }
+        busy = false; cb.disabled = false;
+        if (msg) { okb.disabled = false; setText(err, msg); return; }
+      }
+      result = true; dlg.close();
+    });
+    put(box, title, body, err, put(el('div', 'dlg-actions'), cb, o.hideOk ? null : okb));
+    dlg.addEventListener('close', function () {
+      resolve(result);
+      if (prev && prev.focus && document.contains(prev)) { try { prev.focus(); } catch (e) { /* 焦點還原失敗不影響流程 */ } }
+    }, { once: true });
+    dlg.addEventListener('keydown', function onKey(ev) {
+      if (ev.key === 'Enter' && ev.target && ev.target.tagName === 'INPUT' && !okb.disabled) { ev.preventDefault(); okb.click(); }
+    });
+    dlg.showModal();
+    (ctx.focus || cb).focus();
+  });
+}
+
+// ==== SECTION: TEAMS_RENDER ====
+function ids(a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x; }) : []; }
+
+function normalizeTeams(t) {
+  if (!t || typeof t !== 'object') return null;
+  const list = Array.isArray(t) ? t : (Array.isArray(t.teams) ? t.teams : null);
+  if (!list) return null;
+  const teams = [];
+  list.forEach(function (x) {
+    if (!x || typeof x !== 'object' || !S(x.id)) return;
+    teams.push({ id: S(x.id), name: S(x.name || x.id), pm: S(x.pm), members: ids(x.members), optional: ids(x.optional), scope: S(x.scope) });
+  });
+  return { teams: teams, qa: Array.isArray(t) ? [] : ids(t.shared_qa), chief: Array.isArray(t) ? '' : S(t.chief) };
+}
+
+function teamRoster(team) {
+  const seen = new Set(), out = [];
+  const raw = [[team.pm, 'pm']].concat(team.members.map(function (x) { return [x, 'member']; }),
+    team.optional.map(function (x) { return [x, 'optional']; }));
+  raw.forEach(function (p) {
+    if (!p[0] || seen.has(p[0])) return;
+    seen.add(p[0]); out.push({ id: p[0], tag: p[1] });
+  });
+  return out;
+}
+
+function buildGroups() {
+  if (!st.teams) return null;
+  const byId = new Map(st.bots.map(function (b) { return [b.id, b]; }));
+  const groups = [], used = new Set();
+  st.teams.teams.forEach(function (team) {
+    const rows = []; let missing = 0;
+    teamRoster(team).forEach(function (r) {
+      used.add(r.id);
+      const b = byId.get(r.id);
+      if (b) rows.push({ bot: b, tag: r.tag }); else missing++;
+    });
+    groups.push({ key: 'team:' + team.id, title: team.name, team: team, rows: rows, missing: missing });
+  });
+  const qaRows = []; let qaMissing = 0;
+  st.teams.qa.forEach(function (id) {
+    if (qaRows.some(function (r) { return r.bot.id === id; })) return;
+    used.add(id);
+    const b = byId.get(id);
+    if (b) qaRows.push({ bot: b, tag: 'qa' }); else qaMissing++;
+  });
+  groups.push({ key: 'qa', title: '共用驗收', team: null, rows: qaRows, missing: qaMissing });
+  const rest = st.bots.filter(function (b) { return !used.has(b.id); }).map(function (b) { return { bot: b, tag: null }; });
+  groups.push({ key: 'none', title: '未分隊', team: null, rows: rest, missing: 0 });
+  return groups;
+}
+
+function statusNode(b) {
+  const t = b.last_task;
+  const box = el('span', 'bc-status');
+  if (!t) { put(box, el('span', 'sdot'), el('span', '', '尚無任務')); return box; }
+  const label = STATE_TEXT[t.state] || S(t.state) || '不明';
+  const dot = el('span', 'sdot s-' + (STATE_TEXT[t.state] ? t.state : 'unknown'));
+  box.title = '最近一張：' + label;
+  put(box, dot, el('span', '', label));
+  return box;
+}
+
+function botCard(b, tag) {
+  const broken = !!b.error;
+  const card = el('button', 'botcard' + (broken ? ' broken' : ''));
+  card.type = 'button';
+  card.dataset.bot = S(b.id);
+  card.disabled = broken;
+  const main = put(el('span', 'bc-main'),
+    el('span', 'bc-name', broken ? S(b.id) + '（設定損壞）' : botName(b)),
+    el('span', 'bc-sub', broken ? '讀不到 profile.json' : engineText(b)));
+  put(card, avatarNode(b, false), main,
+    tag === 'pm' ? el('span', 'badge', 'PM') : null,
+    tag === 'optional' ? el('span', 'badge opt', '選配') : null,
+    broken ? null : statusNode(b));
+  card.addEventListener('click', function () { selectBot(b.id); });
+  return card;
+}
+
+function groupNode(g) {
+  const open = !st.collapsed.has(g.key);
+  const wrap = el('section', 'group');
+  const toggle = el('button', 'gtoggle');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  put(toggle, (open ? '▾ ' : '▸ ') + S(g.title), el('span', 'cnt', '（' + g.rows.length + ' 人）'),
+    g.missing ? el('span', 'miss', '缺 ' + g.missing + ' 個') : null);
+  toggle.addEventListener('click', function () {
+    if (st.collapsed.has(g.key)) st.collapsed.delete(g.key); else st.collapsed.add(g.key);
+    renderBots();
+  });
+  const head = put(el('div', 'ghead'), toggle);
+  if (g.team) {
+    const pmBot = st.bots.find(function (b) { return b.id === g.team.pm && !b.error; });
+    const tb = btn('團隊任務', 'small', function () { openTeamRun(g.team); });
+    tb.disabled = !pmBot;
+    if (!pmBot) tb.title = '缺 PM（' + S(g.team.pm) + '），無法派團隊任務';
+    head.appendChild(tb);
+  }
+  wrap.appendChild(head);
+  if (open) {
+    if (g.team && g.team.scope) wrap.appendChild(el('p', 'gscope', g.team.scope));
+    const list = el('div', 'bc-list');
+    if (!g.rows.length) list.appendChild(el('p', 'empty', '（沒有可顯示的 bot）'));
+    g.rows.forEach(function (r) { list.appendChild(botCard(r.bot, r.tag)); });
+    wrap.appendChild(list);
+  }
+  return wrap;
+}
+
+function renderBots() {
+  const box = $('botList');
+  clear(box);
+  renderChief();
+  if (st.botsError) {
+    put(box, el('p', 'empty', st.botsError), btn('重試', 'small', function () { loadBots(); }));
+    return;
+  }
+  if (!st.bots.length) { box.appendChild(el('p', 'empty', '還沒有 bot。按「＋建立」新增第一個。')); return; }
+  const groups = buildGroups();
+  if (!groups) { st.bots.forEach(function (b) { box.appendChild(botCard(b, null)); }); }
+  else groups.forEach(function (g) { box.appendChild(groupNode(g)); });
+  markSelected();
+}
+
+function markSelected() {
+  document.querySelectorAll('.botcard').forEach(function (n) {
+    const on = n.dataset.bot === st.sel && st.mode === 'tasks';
+    n.classList.toggle('sel', on);
+    n.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.paircard').forEach(function (n) {
+    const on = st.mode === 'pair' && n.dataset.pair === st.pairSel;
+    n.classList.toggle('sel', on);
+    n.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function pairStatusText(s) { return s === 'closed' ? '已關閉' : '進行中'; }
+function pairIsOpen() {
+  const p = st.pairData && st.pairData.pair ? st.pairData.pair : null;
+  return !!p && p.status !== 'closed';
+}
+function pairErrText(e) {
+  if (e instanceof ApiError) return S(e.code || 'ERROR') + '：' + (e.message || '（沒有說明）');
+  return errText(e);
+}
+
+function renderPairs() {
+  const box = $('pairList');
+  clear(box);
+  if (st.pairsError) { put(box, el('p', 'empty', st.pairsError), btn('重試', 'small', function () { loadPairs(); })); return; }
+  if (!st.pairs.length) { box.appendChild(el('p', 'empty', '目前沒有互驗串。')); return; }
+  st.pairs.forEach(function (p) {
+    const c = el('button', 'paircard');
+    c.type = 'button';
+    c.dataset.pair = S(p.name);
+    put(c, el('b', '', p.name),
+      el('small', '', S(p.side_a) + ' ⇄ ' + S(p.side_b)),
+      el('small', '', '發言 ' + S(p.turns) + ' 則 · ' + pairStatusText(p.status)),
+      el('small', '', '最後更新 ' + (when(p.updated_at) || '—')));
+    c.addEventListener('click', function () { selectPair(p.name); });
+    box.appendChild(c);
+  });
+  markSelected();
+}
+
+// ==== SECTION: LOAD ====
+async function loadBots() {
+  try {
+    const d = await api('bots');
+    st.bots = Array.isArray(d.bots) ? d.bots : [];
+    st.teams = normalizeTeams(d.teams);
+    st.botsError = null;
+  } catch (e) {
+    st.botsError = errText(e);
+    onApiError(e, init);
+  }
+  renderBots();
+}
+
+async function loadPairs() {
+  try {
+    const d = await api('pairs');
+    st.pairs = Array.isArray(d.pairs) ? d.pairs : [];
+    st.pairsError = null;
+  } catch (e) {
+    st.pairsError = errText(e);
+    onApiError(e, init);
+  }
+  renderPairs();
+}
+
+function setTab(tab) {
+  $('main').dataset.tab = tab;
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+  });
+  $('navRuns').setAttribute('aria-pressed', tab === 'runs' ? 'true' : 'false');
+  $('navMon').setAttribute('aria-pressed', tab === 'mon' ? 'true' : 'false');
+  $('navBench').setAttribute('aria-pressed', tab === 'runs' || tab === 'mon' ? 'false' : 'true');
+  $('agentDock').hidden = tab === 'runs' || tab === 'mon';
+  if (tab === 'runs') updateRunsPolling(); else { stopRunsPolling(); st.lastRoute = ''; }
+  if (tab === 'mon') updateMonPolling(); else stopMonPolling();
+  // 工作台的任務串輪詢只在工作台分頁跑；切到看板／監控就停，回來再看要不要開
+  if (tab === 'runs' || tab === 'mon') { if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; } }
+  else if (st.mode === 'tasks' && st.sel) updatePolling();
+  updateAgentPolling();
+  // 互驗串只在「任務」分頁可見時輪詢；離開分頁就停。
+  if (st.mode === 'pair') { if (tab === 'tasks') updatePairPolling(); else stopPairPolling(); }
+}
+
+function findBot(id) { return st.bots.find(function (b) { return b.id === id; }) || null; }
+
+async function selectBot(id) {
+  st.sel = id; st.mode = 'tasks'; st.stick = true;
+  st.tasks = []; st.tasksError = null; st.cfg = null; st.cfgError = null;
+  stopPolling();
+  markSelected(); setTab('tasks');
+  setText($('assignMsg'), ''); setText($('cfgMsg'), '');
+  const seq = ++st.loadSeq;
+  renderCenter(); renderCfg();
+  await Promise.all([refreshTasks(seq), loadCfg(id, seq)]);
+}
+
+async function selectPair(name) {
+  st.pairSel = name; st.mode = 'pair'; st.pairData = null; st.pairError = null; st.stick = true;
+  stopPolling();
+  markSelected(); setTab('tasks');
+  const seq = ++st.loadSeq;
+  renderCenter();
+  await loadPair(seq);
+}
+
+async function loadPair(seq) {
+  try {
+    const d = await api('pair', { name: st.pairSel });
+    if (seq !== st.loadSeq) return;
+    const wasOpen = pairIsOpen();
+    st.pairData = d; st.pairError = null;
+    if (wasOpen && !pairIsOpen()) loadPairs();
+  } catch (e) {
+    if (seq !== st.loadSeq) return;
+    st.pairError = pairErrText(e); onApiError(e, function () { loadPair(seq); });
+  }
+  renderCenter();
+  updatePairPolling();
+}
+
+function retryPair() {
+  st.pairError = null;
+  renderCenter();
+  return loadPair(++st.loadSeq);
+}
+
+// 串進行中且頁面可見才每 10 秒更新；串關閉、頁面隱藏、離開串或分頁就停。
+function updatePairPolling() {
+  const on = st.mode === 'pair' && !!st.pairSel && pairIsOpen() && document.visibilityState === 'visible' &&
+    $('main').dataset.tab === 'tasks';
+  if (on) { if (!st.pairTimer) st.pairTimer = setInterval(pairTick, POLL_MS); } else stopPairPolling();
+  if (st.mode === 'pair') renderCenterHead();
+}
+
+function stopPairPolling() {
+  if (st.pairTimer) { clearInterval(st.pairTimer); st.pairTimer = null; }
+}
+
+async function pairTick() {
+  if (document.visibilityState !== 'visible' || st.pairPolling || st.mode !== 'pair' || !st.pairSel) return;
+  st.pairPolling = true;
+  try { await loadPair(st.loadSeq); } finally { st.pairPolling = false; }
+}
+
+async function loadCfg(id, seq) {
+  try {
+    const d = await api('bot', { id: id });
+    if (seq !== st.loadSeq) return;
+    st.cfg = d; st.cfgError = null;
+  } catch (e) {
+    if (seq !== st.loadSeq) return;
+    st.cfgError = errText(e); onApiError(e, function () { loadCfg(id, seq); });
+  }
+  renderCfg();
+}
+
+// ==== SECTION: TASKS ====
+function isActive(r) {
+  if (r.state === 'accepted') return true;
+  if (r.state !== 'executed') return false;
+  const q = S(r.qc_status).toUpperCase();
+  return ['PASS', 'FAIL', 'FAILED', 'REJECTED'].indexOf(q) < 0;
+}
+
+function rowSig(r) {
+  return [r.task_id, r.state, r.qc_status, r.qc_verdict, r.artifacts_verified, r.qc_receipt_verified, r.job_id].join('|');
+}
+
+async function pool(items, n, fn) {
+  let i = 0;
+  const run = async function () { while (i < items.length) { const item = items[i++]; await fn(item); } };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
+}
+
+async function refreshTasks(seq) {
+  const botId = st.sel;
+  try {
+    const d = await api('tasks', { bot: botId, limit: 50 });
+    if (seq !== st.loadSeq) return;
+    st.tasks = (Array.isArray(d.tasks) ? d.tasks : []).slice().reverse();
+    st.tasksError = null;
+  } catch (e) {
+    if (seq !== st.loadSeq) return;
+    st.tasksError = errText(e); onApiError(e, function () { refreshTasks(seq); });
+    renderCenter(); return;
+  }
+  renderCenter();
+  const need = st.tasks.filter(function (r) {
+    const c = st.details.get(r.task_id);
+    return !c || c.sig !== rowSig(r);
+  });
+  await pool(need.slice().reverse(), 3, async function (r) {
+    try {
+      const d = await api('task', { id: r.task_id });
+      if (seq !== st.loadSeq) return;
+      st.details.set(r.task_id, { sig: rowSig(r), task: d.task || {}, error: null });
+    } catch (e) {
+      if (seq !== st.loadSeq) return;
+      st.details.set(r.task_id, { sig: rowSig(r), task: null, error: errText(e) });
+    }
+    queueRender();
+  });
+  if (seq === st.loadSeq) updatePolling();
+}
+
+function queueRender() {
+  if (st.renderQueued) return;
+  st.renderQueued = true;
+  requestAnimationFrame(function () { st.renderQueued = false; renderCenter(); });
+}
+
+function stepStates(r) {
+  const q = (S(r.qc_status) + ' ' + S(r.qc_verdict)).toUpperCase();
+  switch (r.state) {
+    case 'accepted': return ['done', 'active', 'wait'];
+    case 'executed': return ['done', 'done', 'active'];
+    case 'qc_pass': return ['done', 'done', 'done'];
+    case 'failed': return q.indexOf('FAIL') >= 0 ? ['done', 'done', 'fail'] : ['done', 'fail', 'wait'];
+    default: return ['unknown', 'unknown', 'unknown'];
+  }
+}
+const STEP_WORD = { done: '完成', active: '進行中', wait: '等待', fail: '失敗', unknown: '不明' };
+const STEP_MARK = { done: '✓', active: '…', wait: '○', fail: '✗', unknown: '?' };
+
+function stepsNode(r) {
+  const s = stepStates(r), names = ['受理', '執行', '品管'];
+  const box = el('span', 'steps');
+  s.forEach(function (v, i) {
+    const label = names[i] + (i === 2 && v === 'done' ? '（品管通過）' : '') + ' ' + STEP_MARK[v] + ' ' + STEP_WORD[v];
+    box.appendChild(el('span', 'step ' + v, label));
+  });
+  return box;
+}
+
+function clampText(text, key, again) {
+  const wrap = el('div');
+  const body = el('div', 'pre', text);
+  const long = text.split('\n').length > 12 || codeLen(text) > 1200;
+  const open = st.expandedText.has(key);
+  if (long && !open) body.classList.add('clamp');
+  wrap.appendChild(body);
+  if (long) {
+    const t = btn(open ? '收合' : '展開全文', 'small', function () {
+      if (st.expandedText.has(key)) st.expandedText.delete(key); else st.expandedText.add(key);
+      (again || renderCenter)();
+    });
+    t.style.marginTop = '4px';
+    wrap.appendChild(t);
+  }
+  return wrap;
+}
+
+function statusNotes(r, d, box) {
+  const q = d && d.qc ? d.qc : {};
+  const flags = '收據核對：' + (r.qc_receipt_verified ? '相符' : '未相符') + ' · 產物雜湊：' + (r.artifacts_verified ? '相符' : '未相符');
+  if (r.state === 'qc_pass') box.appendChild(el('div', 'note ok', '品管通過。' + flags));
+  else if (r.state === 'failed') box.appendChild(el('div', 'note bad', '這張任務失敗（品管判定：' + (S(r.qc_verdict) || S(r.qc_status) || '無') + '）。' + flags));
+  else if (r.state === 'unknown') box.appendChild(el('div', 'note warn', '提交結果不明，請核對，不要重送。'));
+  else if (r.state === 'executed') {
+    const pass = S(r.qc_status).toUpperCase() === 'PASS' || S(r.qc_verdict).toUpperCase() === 'PASS';
+    box.appendChild(el('div', pass ? 'note warn' : 'note info',
+      pass ? '品管判定為 PASS，但收據或產物雜湊尚未全部相符，不算品管通過。' + flags : '已執行，等待獨立品管。'));
+  } else if (r.state === 'accepted') box.appendChild(el('div', 'note info', '8791 已受理，執行中。'));
+  const paths = [];
+  if (q.receipt_path) paths.push('收據：' + S(q.receipt_path));
+  if (q.report_path) paths.push('品管報告：' + S(q.report_path));
+  if (paths.length) box.appendChild(el('div', 'note info mono', paths.join('\n')));
+}
+
+function artifactsNode(r, d) {
+  const arts = d && Array.isArray(d.artifacts) ? d.artifacts : [];
+  if (!arts.length) return null;
+  const det = el('details', 'arts');
+  det.open = st.openArts.has(r.task_id);
+  det.addEventListener('toggle', function () {
+    if (det.open) st.openArts.add(r.task_id); else st.openArts.delete(r.task_id);
+  });
+  det.appendChild(el('summary', '', '產物清單（' + arts.length + '）'));
+  arts.forEach(function (a) {
+    put(det, put(el('div', 'art'),
+      el('div', 'mono', a.path),
+      el('div', '', S(a.bytes) + ' 位元組 · ' + (a.verified ? '雜湊核對相符' : '雜湊核對不符')),
+      el('div', 'mono', 'SHA-256 ' + S(a.sha256))));
+  });
+  return det;
+}
+
+function taskGroup(r) {
+  const c = st.details.get(r.task_id);
+  const d = c && c.task ? c.task : null;
+  const bot = findBot(r.bot_id) || { name: r.bot_id };
+  const g = el('article', 'task');
+  put(g, put(el('div', 'thead'), el('span', '', when(r.at)), el('span', 'mono', r.task_id), stepsNode(r)));
+  const promptBox = put(el('div', 'bubble you'), el('div', 'who', '你'));
+  if (d && d.prompt) promptBox.appendChild(clampText(S(d.prompt), r.task_id + ':p'));
+  else promptBox.appendChild(el('div', 'pre', c ? (c.error || '（查無任務提示詞）') : (S(r.title) + '\n載入內容中…')));
+  g.appendChild(promptBox);
+  if (d && d.prompt && TEAM_NOTE_RE.test(S(d.prompt))) g.appendChild(el('div', 'note info', TEAM_NOTE));
+  const replyBox = put(el('div', 'bubble'), el('div', 'who', botName(bot)));
+  if (d && d.result_text) replyBox.appendChild(clampText(S(d.result_text), r.task_id + ':r'));
+  else replyBox.appendChild(el('div', 'pre empty', !c ? '載入中…' : (r.state === 'accepted' ? '還沒有回覆（執行中）' : '（沒有回覆內容）')));
+  if (d && d.truncated) replyBox.appendChild(el('div', 'hint', '內容過長，已被截斷。'));
+  g.appendChild(replyBox);
+  statusNotes(r, d, g);
+  const arts = artifactsNode(r, d);
+  if (arts) g.appendChild(arts);
+  return g;
+}
+
+function renderCenterHead() {
+  const h = $('centerHead');
+  clear(h);
+  if (st.mode === 'pair') {
+    const p = st.pairData && st.pairData.pair ? st.pairData.pair : {};
+    put(h, el('h2', '', '互驗串：' + S(st.pairSel)),
+      btn('重新整理', 'small ghost', function () { loadPair(++st.loadSeq); }));
+    if (p.side_a) h.appendChild(el('span', 'hint', S(p.side_a) + ' ⇄ ' + S(p.side_b) + ' · ' + pairStatusText(p.status)));
+    if (st.pairTimer) h.appendChild(el('span', 'hint', '進行中，每 10 秒自動更新'));
+    return;
+  }
+  const b = st.sel ? findBot(st.sel) : null;
+  if (!b) { put(h, el('h2', '', '任務串')); return; }
+  put(h, avatarNode(b, false), el('h2', '', botName(b) + '　' + engineText(b)),
+    st.pollTimer ? el('span', 'hint', '進行中，每 10 秒自動更新') : null,
+    btn('重新整理', 'small ghost', function () { refreshTasks(++st.loadSeq); }));
+}
+
+function renderPair() {
+  const box = $('thread');
+  const retry = btn('重試', 'small', function () { retryPair(); });
+  if (st.pairError && !st.pairData) { put(box, el('p', 'empty', st.pairError), retry); return; }
+  if (!st.pairData) { box.appendChild(el('p', 'empty', '載入中…')); return; }
+  // 更新失敗但手上還有舊內容：舊內容留著，頂端加錯誤列。
+  if (st.pairError) box.appendChild(put(el('div', 'note bad'), el('span', '', st.pairError), retry));
+  const msgs = Array.isArray(st.pairData.messages) ? st.pairData.messages : [];
+  if (!msgs.length) box.appendChild(el('p', 'empty', '這個互驗串還沒有訊息。'));
+  msgs.forEach(function (m) {
+    const obs = m.kind === 'observer';
+    put(box, put(el('div', 'msg' + (obs ? ' obs' : '')),
+      el('div', 'who', '#' + S(m.seq) + ' ' + S(m.speaker) + (obs ? '　觀察者留言，不佔輪次' : '　發言')),
+      clampText(S(m.text), 'pair:' + S(st.pairSel) + ':' + S(m.seq))));
+  });
+}
+
+function renderCenter() {
+  const box = $('thread');
+  const keep = box.scrollTop, atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  clear(box);
+  renderCenterHead();
+  const composer = $('composer');
+  composer.hidden = !(st.mode === 'tasks' && st.sel && findBot(st.sel));
+  if (!composer.hidden) {
+    const b = findBot(st.sel);
+    setText($('composerLabel'), '派任務給 ' + botName(b) + '（' + engineText(b) + '）');
+    mountComposerAttach();
+  }
+  if (st.mode === 'pair') {
+    renderPair();
+    if (st.pairData && st.stick) { box.scrollTop = box.scrollHeight; st.stick = false; }
+    else if (atBottom) box.scrollTop = box.scrollHeight;
+    else box.scrollTop = keep;
+    return;
+  }
+  if (!st.sel) { box.appendChild(el('p', 'empty', '從左邊選一個 bot，看它的任務串並派任務。')); return; }
+  if (st.tasksError) { put(box, el('p', 'empty', st.tasksError), btn('重試', 'small', function () { refreshTasks(++st.loadSeq); })); return; }
+  if (!st.tasks.length) { box.appendChild(el('p', 'empty', '這個 bot 還沒有任務。在下方輸入框派第一張。')); return; }
+  st.tasks.forEach(function (r) { box.appendChild(taskGroup(r)); });
+  if (st.stick || atBottom) { box.scrollTop = box.scrollHeight; st.stick = false; } else box.scrollTop = keep;
+}
+
+// 進行中的任務才輪詢；頁面隱藏就停，全部終態就停。
+function onBoardTabs() { const t = $('main').dataset.tab; return t === 'runs' || t === 'mon'; }
+
+function updatePolling() {
+  const active = st.mode === 'tasks' && st.sel && st.tasks.some(isActive);
+  if (active && document.visibilityState === 'visible' && !onBoardTabs()) {
+    if (!st.pollTimer) st.pollTimer = setInterval(pollTick, POLL_MS);
+  } else stopPolling();
+  renderCenterHead();
+}
+
+function stopPolling() {
+  if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+  stopPairPolling();
+}
+
+async function pollTick() {
+  if (document.visibilityState !== 'visible' || st.polling || st.mode !== 'tasks' || !st.sel || onBoardTabs()) return;
+  st.polling = true;
+  try {
+    const wasActive = st.tasks.some(isActive);
+    await refreshTasks(st.loadSeq);
+    if (wasActive && !st.tasks.some(isActive)) loadBots();
+  } finally { st.polling = false; }
+}
+
+// ==== SECTION: CONFIG ====
+function describe(item) {
+  if (item === null || item === undefined) return '';
+  if (typeof item !== 'object') return S(item);
+  const parts = [item.kind, item.name || item.id, item.title].filter(function (x) { return typeof x === 'string' && x; });
+  return parts.length ? parts.join(' · ') : S(item);
+}
+
+function runText(run) {
+  if (!run || typeof run !== 'object') return '';
+  const keys = ['status', 'slot', 'at', 'ts', 'job_id', 'task_id', 'run_id'];
+  const parts = keys.filter(function (k) { return run[k] !== undefined && run[k] !== null && typeof run[k] !== 'object'; })
+    .map(function (k) { return k + '=' + S(run[k]); });
+  return parts.length ? parts.join('　') : S(run);
+}
+
+function renderCfg() {
+  const box = $('cfgBody');
+  clear(box);
+  if (!st.sel) { box.appendChild(el('p', 'empty', '選一個 bot 看它的設定。')); return; }
+  if (st.cfgError) { put(box, el('p', 'empty', st.cfgError), btn('重試', 'small', function () { loadCfg(st.sel, ++st.loadSeq); })); return; }
+  if (!st.cfg) { box.appendChild(el('p', 'empty', '載入中…')); return; }
+  const c = st.cfg, p = c.bot || {};
+  put(box, put(el('div', 'cfgsec'),
+    put(el('div', 'kv'), avatarNode({ name: p.name, id: p.id, avatar: p.avatar }, true), el('div', '', '')),
+    kv('名稱', p.name), kv('職務', p.role), kv('引擎', ENGINE_LABEL[p.engine] || p.engine),
+    kv('型號', p.model), kv('box', p.box)));
+  put(box, el('h3', 'sect-title', '記憶'));
+  ['profile', 'log', 'note'].forEach(function (tier) { box.appendChild(memorySection(tier)); });
+  put(box, el('h3', 'sect-title', '例程'));
+  const routines = Array.isArray(c.routines) ? c.routines : [];
+  if (!routines.length) box.appendChild(el('p', 'empty', '這個 bot 沒有例程。'));
+  routines.forEach(function (r) { box.appendChild(routineNode(r)); });
+  put(box, el('h3', 'sect-title', '技能'));
+  const skills = Array.isArray(c.skills) ? c.skills : [];
+  if (!skills.length) box.appendChild(el('p', 'empty', '尚未設定技能。'));
+  skills.forEach(function (s) { box.appendChild(el('div', 'pre', '・' + describe(s))); });
+  put(box, el('h3', 'sect-title', '頻道'));
+  const chans = Array.isArray(c.channels) ? c.channels : [];
+  if (!chans.length) box.appendChild(el('p', 'empty', '尚未設定頻道。'));
+  chans.forEach(function (s) { box.appendChild(el('div', 'pre', '・' + describe(s))); });
+  put(box, el('h3', 'sect-title', '上傳區'));
+  const ub = el('div', 'cfgsec');
+  ub.id = 'cfgUploads';
+  box.appendChild(ub);
+  fillUploadsCfg();
+}
+
+// ==== SECTION: NOTE_UNTIL ====
+function pad2(n) { return n < 10 ? '0' + n : String(n); }
+function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function defaultUntil() { const d = new Date(); d.setDate(d.getDate() + 30); return ymd(d); }
+function validDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const p = s.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+  return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
+}
+function notePrefix(date) { return '[until ' + date + '] '; }
+
+function memorySection(tier) {
+  const lines = (st.cfg.memory && Array.isArray(st.cfg.memory[tier])) ? st.cfg.memory[tier] : [];
+  const sec = el('section', 'mem');
+  sec.appendChild(el('h3', '', TIER_LABEL[tier] + '層（' + lines.length + ' 行）'));
+  if (!lines.length) sec.appendChild(el('p', 'empty', '（空）'));
+  lines.forEach(function (line) {
+    put(sec, put(el('div', 'mline'), el('span', 't', line),
+      btn('移除', 'small danger', function () { forgetLine(tier, line); })));
+  });
+  const input = el('input', 'txt');
+  input.type = 'text'; input.maxLength = LINE_MAX; input.autocomplete = 'off';
+  input.setAttribute('aria-label', TIER_LABEL[tier] + '層新增一行');
+  input.placeholder = '新增一行…';
+  let dateIn = null;
+  const row = el('div', 'addrow');
+  if (tier === 'note') {
+    dateIn = el('input', 'txt');
+    dateIn.type = 'date'; dateIn.value = defaultUntil();
+    dateIn.setAttribute('aria-label', '筆記到期日');
+  }
+  const go = btn('新增', 'small', function () { addLine(tier, input, dateIn, go); });
+  input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go.click(); } });
+  put(row, input, dateIn, go);
+  sec.appendChild(row);
+  sec.appendChild(el('div', 'hint', tier === 'note'
+    ? '筆記需要到期日，格式 [until YYYY-MM-DD]；選好日期，送出時由頁面自動加在行首。'
+    : (tier === 'profile' ? '常駐層最多 40 行。' : '日誌每行會自動標上今天日期。')));
+  return sec;
+}
+
+async function addLine(tier, input, dateIn, button) {
+  let text = input.value;
+  if (!text.trim()) { setText($('cfgMsg'), '請先輸入內容'); return; }
+  if (BAD_CHAR_LINE_RE.test(text)) { setText($('cfgMsg'), '內容含不允許的控制字元（換行、Tab 等），請改成單行文字'); return; }
+  if (tier === 'note') {
+    if (!validDate(dateIn.value)) { setText($('cfgMsg'), '到期日不合法，請選一個存在的日期'); return; }
+    text = notePrefix(dateIn.value) + text.trim();
+  }
+  if (codeLen(text) > LINE_MAX) { setText($('cfgMsg'), '加上到期日後超過 ' + LINE_MAX + ' 字，請縮短'); return; }
+  button.disabled = true; setText($('cfgMsg'), '');
+  try {
+    const d = await api('memory-add', { bot: st.sel, tier: tier, line: text });
+    st.cfg.memory[tier] = Array.isArray(d.lines) ? d.lines : st.cfg.memory[tier];
+    renderCfg();
+    toast(d.added ? '已新增一行' : '已有相同內容，沒有重複新增');
+  } catch (e) {
+    button.disabled = false;
+    setText($('cfgMsg'), errText(e)); onApiError(e, null);
+  }
+}
+
+async function forgetLine(tier, line) {
+  const ok = await modal({
+    title: '移除這一行？', ok: '確認移除',
+    build: function () {
+      return [kv('層', TIER_LABEL[tier]), el('div', 'pre mono', line),
+        el('p', 'hint', '會依這一整行完全相同的內容移除，並留下稽核紀錄。')];
+    }
+  });
+  if (!ok) return;
+  try {
+    const d = await api('memory-forget', { bot: st.sel, tier: tier, line: line });
+    st.cfg.memory[tier] = Array.isArray(d.lines) ? d.lines : [];
+    setText($('cfgMsg'), ''); renderCfg(); toast('已移除');
+  } catch (e) {
+    setText($('cfgMsg'), errText(e)); onApiError(e, null);
+  }
+}
+
+function routineNode(r) {
+  const box = el('div', 'routine');
+  if (r.error) { put(box, el('div', 'rname', S(r.id) + '：設定檔損壞（' + S(r.error) + '）')); return box; }
+  const on = r.enabled === true;
+  const sw = el('button', 'switch', on ? '已啟用' : '未啟用');
+  sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  sw.setAttribute('aria-label', '例程 ' + S(r.name || r.id) + ' 開關');
+  sw.addEventListener('click', function () { toggleRoutine(r, !on, sw); });
+  put(box, put(el('div', 'rhead'), el('span', 'rname', r.name || r.id), sw));
+  box.appendChild(kv('排程', r.schedule ? S(r.schedule) + (r.timezone ? '（' + S(r.timezone) + '）' : '') : (r.trigger ? '觸發型：' + S(r.trigger) : '無')));
+  box.appendChild(kv('最近一次', r.last_run ? runText(r.last_run) : '尚未執行（共 ' + S(r.runs_count || 0) + ' 次）'));
+  const note = st.routineNotes[r.id];
+  if (note) {
+    const n = el('div', note.ok ? 'note ok' : 'note bad', note.text);
+    n.setAttribute('role', 'status');
+    box.appendChild(n);
+  }
+  return box;
+}
+
+// ==== SECTION: ROUTINE_ENABLE ====
+async function toggleRoutine(r, enable, sw) {
+  const p = (st.cfg && st.cfg.bot) || {};
+  if (!enable) {
+    sw.disabled = true;
+    try {
+      await api('routine-set', { bot: st.sel, routine: r.id, enabled: false });
+      st.routineNotes[r.id] = { ok: true, text: '已關閉。' };
+    } catch (e) {
+      st.routineNotes[r.id] = { ok: false, text: errText(e) };
+      onApiError(e, null);
+    }
+    await loadCfg(st.sel, st.loadSeq); return;
+  }
+  const typed = el('input', 'txt');
+  typed.type = 'text'; typed.autocomplete = 'off'; typed.spellcheck = false;
+  typed.setAttribute('aria-label', '輸入 ENABLE 以確認');
+  let result = null;
+  const ok = await modal({
+    title: '開啟例程：' + S(r.name || r.id), ok: '確認開啟',
+    build: function (ctx) {
+      ctx.ok.disabled = true;
+      typed.addEventListener('input', function () { ctx.ok.disabled = typed.value !== 'ENABLE'; });
+      ctx.focus = typed;
+      return [
+        el('div', 'note warn', '開啟後排程會自己向 8791 派真實工單，每次觸發都會花錢並經品管。'),
+        kv('bot', S(p.name || st.sel) + '（' + S(st.sel) + '）'),
+        kv('引擎與型號', engineText(p)),
+        kv('排程', r.schedule || r.trigger || '（無）'),
+        el('label', '', '請輸入 ENABLE 才能按確認'), typed
+      ];
+    },
+    submit: async function () {
+      if (typed.value !== 'ENABLE') return '請輸入 ENABLE';
+      try {
+        result = await api('routine-set', { bot: st.sel, routine: r.id, enabled: true, confirm: 'ENABLE' });
+      } catch (e) {
+        st.routineNotes[r.id] = { ok: false, text: errText(e) };
+        return errText(e);
+      }
+      return null;
+    }
+  });
+  if (ok && result) {
+    const fires = Array.isArray(result.next_fire) ? result.next_fire : [];
+    st.routineNotes[r.id] = { ok: true, text: '已開啟。接下來的觸發時間：\n' + (fires.length ? fires.join('\n') : '（無資料）') };
+  }
+  await loadCfg(st.sel, st.loadSeq);
+}
+
+// ==== SECTION: CREATE ====
+function openCreate() {
+  const f = {
+    id: el('input', 'txt'), name: el('input', 'txt'), role: el('textarea', ''),
+    engine: el('select', ''), model: el('input', 'txt')
+  };
+  f.id.type = 'text'; f.id.maxLength = 32; f.id.autocomplete = 'off'; f.id.id = 'cf_id';
+  f.name.type = 'text'; f.name.maxLength = 40; f.name.id = 'cf_name';
+  f.role.rows = 3; f.role.maxLength = 500; f.role.id = 'cf_role';
+  f.model.type = 'text'; f.model.maxLength = 100; f.model.id = 'cf_model'; f.model.setAttribute('list', 'cf_models');
+  f.engine.id = 'cf_engine';
+  ['claude', 'codex', 'agy'].forEach(function (e) {
+    const o = el('option', '', ENGINE_LABEL[e]); o.value = e; f.engine.appendChild(o);
+  });
+  const dl = el('datalist'); dl.id = 'cf_models';
+  const engineNote = el('div', 'hint');
+  const fillHints = function () {
+    clear(dl);
+    (MODEL_HINTS[f.engine.value] || []).forEach(function (m) { const o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+    setText(engineNote, f.engine.value === 'agy' ? 'Gemini 經 8791 以引擎層代理執行（g1 帳號、gemini-4-argon）；檔案由代理代讀代寫，長任務記得加大用量上限。' : '');
+  };
+  f.engine.addEventListener('change', fillHints);
+  fillHints();
+  const lab = function (text, id) { const l = el('label', '', text); l.setAttribute('for', id); return l; };
+  return modal({
+    title: '建立 bot', ok: '建立',
+    build: function (ctx) {
+      ctx.focus = f.id;
+      return [lab('代號（小寫英數、底線、減號，1–32 字）', 'cf_id'), f.id, lab('名稱（最多 40 字）', 'cf_name'), f.name,
+        lab('職務（最多 500 字）', 'cf_role'), f.role, lab('引擎', 'cf_engine'), f.engine, engineNote,
+        lab('型號（可自行輸入，以後端驗證為準）', 'cf_model'), f.model, dl];
+    },
+    submit: async function () {
+      const v = { id: f.id.value.trim(), name: f.name.value.trim(), role: f.role.value.trim(), engine: f.engine.value, model: f.model.value.trim() };
+      if (!ID_RE.test(v.id)) return '代號不合格式：小寫英數、底線、減號，1–32 字，開頭要是英數';
+      if (!v.name) return '名稱不可空白';
+      if (!v.role) return '職務不可空白';
+      if (!v.model) return '型號不可空白';
+      if (BAD_CHAR_LINE_RE.test(v.id + v.name + v.model) || BAD_CHAR_RE.test(v.role)) return '欄位含不允許的控制字元';
+      const d = await api('create', v);
+      st.createdId = d.bot && d.bot.id ? d.bot.id : v.id;
+      return null;
+    }
+  }).then(async function (ok) {
+    if (!ok) return;
+    await loadBots();
+    toast('已建立 ' + S(st.createdId));
+    if (findBot(st.createdId)) selectBot(st.createdId);
+  });
+}
+
+// ==== SECTION: ASSIGN ====
+function setAssignMsg(kind, nodes) {
+  const m = $('assignMsg');
+  clear(m);
+  const box = el('div', 'note ' + kind);
+  put(box, nodes);
+  m.appendChild(box);
+}
+
+function updateSendButtons() {
+  const left = Math.ceil((st.blockUntil - Date.now()) / 1000);
+  const blocked = left > 0;
+  const b = $('btnSend');
+  const notReady = !!(st.att && st.sel && st.att.bot === st.sel && (st.att.busy() || st.att.failed()));
+  setText(b, blocked ? '核對中（' + left + ' 秒）' : (st.submitting ? '送出中…' : (notReady ? '附件未就緒' : '送出')));
+  b.disabled = blocked || st.submitting || over() || notReady;
+  if (blocked && !st.blockTimer) {
+    st.blockTimer = setInterval(function () {
+      if (Date.now() >= st.blockUntil) { clearInterval(st.blockTimer); st.blockTimer = null; }
+      updateSendButtons();
+    }, 1000);
+  }
+}
+
+function over() { return codeLen($('taskInput').value) > TASK_MAX; }
+
+function refreshCount() {
+  const n = codeLen($('taskInput').value), c = $('taskCount');
+  setText(c, n + ' / ' + TASK_MAX);
+  c.classList.toggle('over', n > TASK_MAX);
+  updateSendButtons();
+}
+
+async function hasActiveTask(botId) {
+  if (botId === st.sel && st.tasks.length) return st.tasks.some(isActive);
+  try {
+    const d = await api('tasks', { bot: botId, limit: 5 });
+    return (d.tasks || []).some(isActive);
+  } catch (e) { return false; }
+}
+
+// 派任務：先確認（誰、引擎型號、真實工單、品管家族），確認後才呼叫 assign；寫入不自動重試。
+async function confirmAndAssign(bot, text, opts) {
+  const o = opts || {};
+  if (Date.now() < st.blockUntil) { setAssignMsg('warn', '前一次送出的結果還在核對，請稍候再送。'); return false; }
+  const err = checkTaskText(text);
+  if (err) { setAssignMsg('bad', err); return false; }
+  const active = await hasActiveTask(bot.id);
+  const fam = FAMILY[bot.engine] || '未知';
+  const attach = Array.isArray(o.attach) ? o.attach : [];
+  const ok = await modal({
+    title: o.team ? '確認送出團隊任務' : '確認派任務', ok: '確認送出',
+    build: function (ctx) {
+      ctx.focus = ctx.cancel;
+      const out = [
+        kv('送給', botName(bot) + '（' + S(bot.id) + '）'),
+        kv('引擎與型號', engineText(bot)),
+        el('div', 'note warn', '這會建立一張真實工單，由 8791 派工並經獨立品管；會花錢。'),
+        kv('品管家族', '執行者家族是 ' + fam + '，品管會由不同家族的模型獨立驗收。')
+      ];
+      if (o.team) {
+        out.push(kv('團隊', o.team.name), kv('PM', S(bot.id)),
+          kv('隊員', o.team.rosterText), el('div', 'hint', '這張只會交給 PM 拆分工單，不會自動派給隊員。'));
+      }
+      if (active) out.push(el('div', 'note bad', '前一張還在進行，這張會排隊或被拒。仍可送出。'));
+      if (attach.length) out.push(kv('附件', (o.attachNames || []).join('、') + '（共 ' + attach.length + ' 個）'));
+      out.push(el('label', '', '送出內容'), el('div', 'pre mono clamp', text));
+      return out;
+    }
+  });
+  if (!ok) return false;
+  st.submitting = true; updateSendButtons();
+  setAssignMsg('info', '送出中…');
+  try {
+    const body = { bot: bot.id, task: text };
+    if (attach.length) body.attach = attach;
+    const d = await api('assign', body);
+    setAssignMsg('ok', ['已受理：', el('span', 'mono', S(d.task_id)), '（工單 ' + S(d.job_id) + '）。可在任務串看進度。']);
+    if (o.onSuccess) o.onSuccess();
+    st.submitting = false; updateSendButtons();
+    await selectBot(bot.id);
+    setAssignMsg('ok', ['已受理：', el('span', 'mono', S(d.task_id)), '（工單 ' + S(d.job_id) + '）。']);
+    loadBots();
+    return true;
+  } catch (e) {
+    showAssignError(e);
+    return false;
+  } finally {
+    st.submitting = false; updateSendButtons();
+  }
+}
+
+function showAssignError(e) {
+  if (!(e instanceof ApiError)) { setAssignMsg('bad', errText(e)); return; }
+  const data = e.data || {};
+  const tid = data.task_id ? [el('div', '', '任務編號 '), el('span', 'mono', S(data.task_id))] : null;
+  if (e.code === 'REJECTED_BY_8791') {
+    const list = el('ul', 'viol');
+    const v = Array.isArray(data.violations) ? data.violations : [];
+    v.forEach(function (x) { list.appendChild(el('li', '', S(x.rule) + '：' + S(x.message))); });
+    setAssignMsg('bad', [el('div', '', '8791 規格閘拒絕，沒有建立工單。' + (v.length ? '' : S(e.message))), v.length ? list : null, tid]);
+  } else if (e.code === 'REJECTED_BEFORE_SUBMIT') {
+    setAssignMsg('bad', [el('div', 'pre', '送出前就被拒：' + S(e.message)), tid]);
+  } else if (e.status === 504 || e.code === 'TIMEOUT' || e.code === 'UNVERIFIED_SUBMIT') {
+    setAssignMsg('warn', [el('div', '', '已送出但回覆逾時，請重新整理任務列表核對，不要重送。'), tid]);
+    st.blockUntil = Date.now() + BLOCK_MS;
+    if (st.sel) refreshTasks(++st.loadSeq);
+  } else if (e.kind === 'network') {
+    setAssignMsg('warn', '連不上總控台，不確定有沒有送出。請先重新整理任務列表核對，不要重送。');
+    onApiError(e, init);
+  } else {
+    setAssignMsg('bad', [el('div', 'pre', errText(e)), tid]);
+  }
+}
+
+function checkTaskText(text) {
+  if (!text.trim()) return '請先輸入任務內容';
+  if (BAD_CHAR_RE.test(text)) return '內容含不允許的控制字元（如 Tab）；換行可以，請移除其他控制字元';
+  const n = codeLen(text);
+  if (n > TASK_MAX) return '超過 ' + TASK_MAX + ' 字（目前 ' + n + ' 字），請縮短';
+  return null;
+}
+
+// ==== SECTION: TEAM_TASK ====
+// 團隊任務與主 CEO 任務都走 run-start：頁面只送需求，前言與格式要求由引擎加上。
+// 引擎把前言加上需求後若超過 8000 字，會靜默截斷需求；所以頁面先估前言長度，需求加前言超過上限就擋下。
+function teamRosterText(team) {
+  return teamRoster(team).filter(function (r) { return r.tag !== 'pm'; }).map(function (r) {
+    const b = findBot(r.id);
+    return r.id + '（' + (b && !b.error ? S(b.name) : '尚未建立') + (r.tag === 'optional' ? '，選配' : '') + '）';
+  }).join('、') || '（沒有其他隊員）';
+}
+
+function maxTasks() { return st.maxTasks > 0 ? st.maxTasks : MAX_TASKS_DEFAULT; }
+function noteMaxTasks(n) { if (typeof n === 'number' && n > 0 && isFinite(n)) st.maxTasks = n; }
+function chiefId() { return st.teams && st.teams.chief ? st.teams.chief : ''; }
+function chiefBot() { const id = chiefId(), b = id ? findBot(id) : null; return b && !b.error ? b : null; }
+function teamById(id) { return st.teams ? st.teams.teams.find(function (t) { return t.id === id; }) || null : null; }
+function teamName(id) { const t = teamById(id); return t ? t.name : S(id); }
+
+function botLineLen(id) {
+  const b = findBot(id);
+  return codeLen(id) + codeLen(b && !b.error ? S(b.name || id) : id) + 24 + 8;
+}
+
+// 引擎（teamrun.plan_task_text 加 compose）實際組出的前言與格式要求，照同一份文字算長度，不是估計。
+// 引擎的 compose：需求最多 max(200, 8000 - 前言 - 格式要求 - 40) 字，超過會被靜默截斷，所以頁面在這裡就擋下。
+const DELIVER_RULE = '【成品存放位置（Operator 2026-10-17 定）】本任務所有成品一律放在 <BOTFORGE_HOME>\\deliverables' +
+  '\\<任務短名>_<YYYYMMDD>\\ 底下（主任務建這個資料夾，各隊放進自己的子資料夾，例如 01_介紹文、' +
+  '02_社群短貼文）；不要放在 Records\\Reports。分工單要寫明這個資料夾的完整路徑。' +
+  '各隊交件時用 worker-done 結案（結案區塊列出放進這個資料夾的每項產物），主任務整合時照結案區塊核對。\n\n';
+const RUN_ID_LEN = 26;
+const COMPOSE_MARGIN = 40;
+const COMPOSE_MIN_ROOM = 200;
+// WO1（2026-10-19）teamrun.PLAN_PROTOCOL：兩種排單格式要求的尾巴都多這一段（gates 決策閘、worker-done 對驗收）。
+const PLAN_PROTOCOL = '\n【MyBots 協定】每個分工項的驗收標準要寫成看得到的證據，對得上隊員結案區塊（worker-done）的「產物：」與三句摘要；' +
+  '需要Operator或 CEO 拍板才能往下做的點，在同一個 JSON 加 "gates":[{"id":"g1","question":"<要決定什麼>",' +
+  '"before":["<被卡住的分工項 id>"],"options":["可","不可"]}]（最多 3 個，可省略）；' +
+  '閘在Operator用 gate-resolve 放行前，被卡住的分工項不會派出。';
+const PLAN_TAIL_TEAM = '\n\n【輸出要求】在結果檔輸出一個 ```json 區塊（有多個時只認最後一個；其後仍可接外層契約要求的受保護比對、產物、驗證段落），格式：\n' +
+  '{"items":[{"id":"i1","bot":"<隊員 bot id>","task":"<要做什麼>","deliverable":"<交付物>",' +
+  '"acceptance":"<驗收標準>","depends_on":["<前面的 id>"]}],"integrate":"<整合方式>"}\n' +
+  '規則：只准用上列 bot；最多 8 項；不得有環；id 用英數 1–16 字（不可用 plan、plan2、integrate、addN）；' +
+  'task、deliverable、acceptance 都要寫；整段 JSON 不超過 8000 字。' + PLAN_PROTOCOL;
+const PLAN_TAIL_CHIEF = '\n\n【輸出要求】在結果檔輸出一個 ```json 區塊（有多個時只認最後一個；其後仍可接外層契約要求的受保護比對、產物、驗證段落），格式：\n' +
+  '{"assignments":[{"id":"a1","to":"team:<隊 id>" 或 "bot:<bot id>","brief":"<交代什麼、交付什麼>",' +
+  '"depends_on":[]}],"integrate":"<整合方式>"}\n' +
+  '規則：最多 4 個 assignment；不得有環；id 用英數 1–16 字；to 只准用上列的隊或 bot；整段 JSON 不超過 8000 字。' + PLAN_PROTOCOL;
+
+function pyClip(text, limit) {
+  const a = Array.from(text);
+  return a.length <= limit ? text : a.slice(0, limit).join('') + '…（已截斷）';
+}
+
+function engineBotLine(id, limit) {
+  const b = findBot(id);
+  if (!b || b.error) return '- ' + id + '｜（查無此 bot）';
+  const role = S(b.role).split(/\s+/).filter(Boolean).join(' ');
+  return '- ' + id + '｜' + (S(b.name) || id) + '｜' + pyClip(role, limit);
+}
+
+function engineHead(kind, team, require) {
+  const rid = 'x'.repeat(RUN_ID_LEN);
+  if (kind === 'chief') {
+    const teams = (st.teams ? st.teams.teams : []).map(function (t) {
+      return '- team:' + t.id + '｜' + t.name + '｜PM ' + t.pm + '｜' + pyClip(t.scope, 50);
+    }).join('\n');
+    const bots = st.bots.filter(function (b) { return b.id !== 'chief'; }).map(function (b) { return engineBotLine(S(b.id), 24); }).join('\n');
+    let head = '【自動派出｜run ' + rid + '｜主 CEO 排單】\n你是主 CEO。請決定交給哪幾個隊或哪幾個 bot、先後順序與各自要交什麼。\n\n可派的隊：\n' +
+      teams + '\n\n可直接派的 bot：\n' + bots + '\n\n';
+    if (require && require.length) head += '【必須排進去】以下這些一定要排進去（缺一不可）：' + require.join('、') + '\n\n';
+    return head + DELIVER_RULE + 'Operator需求：\n';
+  }
+  const seen = new Set(), lines = [];
+  [team.pm].concat(team.members, team.optional, st.teams ? st.teams.qa : []).forEach(function (id) {
+    if (id && !seen.has(id)) { seen.add(id); lines.push(engineBotLine(id, 30)); }
+  });
+  return '【自動派出｜run ' + rid + '｜排單】\n你是「' + team.name + '」的 PM。請把Operator需求拆成分工單。\n\n本隊可用 bot：\n' +
+    lines.join('\n') + '\n\n' + DELIVER_RULE + 'Operator需求：\n';
+}
+
+// 回傳前言＋格式要求＋留白的總字數（引擎 compose 的算式）。
+function prefaceLen(kind, team, require) {
+  return codeLen(engineHead(kind, team, require)) + codeLen(kind === 'chief' ? PLAN_TAIL_CHIEF : PLAN_TAIL_TEAM) + COMPOSE_MARGIN;
+}
+
+function runRoom(pref) { return Math.max(COMPOSE_MIN_ROOM, TASK_MAX - pref); }
+
+function checkRunNeed(kind, team, need, require) {
+  const pref = prefaceLen(kind, team, require), room = runRoom(pref), text = need.trim();
+  if (!text) return { error: '請先輸入需求', room: room, pref: pref };
+  if (BAD_CHAR_RE.test(text)) return { error: '內容含不允許的控制字元（如 Tab）；換行可以，請移除其他控制字元', room: room, pref: pref };
+  const n = codeLen(text);
+  if (n > TASK_MAX) return { error: '需求超過 ' + TASK_MAX + ' 字（目前 ' + n + ' 字），請縮短', room: room, pref: pref };
+  if (n > room) {
+    return { error: '引擎會加上的前言與格式要求佔 ' + (pref - COMPOSE_MARGIN) + ' 字（另留 ' + COMPOSE_MARGIN + ' 字），需求最多 ' + room + ' 字，目前 ' + n + ' 字，請縮短', room: room, pref: pref };
+  }
+  return { error: null, room: room, pref: pref, text: text };
+}
+
+function targetLabel(v) {
+  const p = S(v).split(':'), id = p.slice(1).join(':');
+  if (p[0] === 'team') return '隊：' + teamName(id);
+  const b = findBot(id);
+  return 'bot：' + (b && !b.error ? S(b.name || id) : id);
+}
+
+// 「必須用到」多選：各隊與各 bot；最多 REQUIRE_MAX 個。
+function requirePicker(chosen, onChange) {
+  const list = el('div', 'picklist');
+  list.id = 'rs_require';
+  const rows = [];
+  if (st.teams) st.teams.teams.forEach(function (t) { rows.push(['team:' + t.id, '隊　' + t.name]); });
+  st.bots.forEach(function (b) {
+    if (b.error || b.id === chiefId()) return;
+    rows.push(['bot:' + S(b.id), 'bot　' + botName(b) + '（' + S(b.id) + '）']);
+  });
+  rows.forEach(function (r) {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = chosen.has(r[0]);
+    cb.addEventListener('change', function () {
+      if (cb.checked) {
+        if (chosen.size >= REQUIRE_MAX) { cb.checked = false; return; }
+        chosen.add(r[0]);
+      } else chosen.delete(r[0]);
+      onChange();
+    });
+    const row = el('label', 'pickrow');
+    row.dataset.value = r[0];
+    put(row, cb, el('span', '', r[1]));
+    list.appendChild(row);
+  });
+  if (!rows.length) list.appendChild(el('div', 'hint', '（沒有可選的隊或 bot）'));
+  return list;
+}
+
+// kind: 'chief' 或 'team'。第一個視窗填需求、必須用到、附件；第二個視窗確認後才呼叫 run-start。
+async function openRunForm(kind, team) {
+  const planBot = kind === 'chief' ? chiefBot() : findBot(team.pm);
+  if (!planBot || planBot.error) return;
+  const key = kind === 'chief' ? 'chief' : 'team:' + team.id;
+  const input = el('textarea', '');
+  input.rows = 7; input.id = 'rs_need'; input.value = st.runDrafts[key] || '';
+  const chosen = new Set(kind === 'chief' ? Array.from(st.runReq) : []);
+  const count = el('div', 'hint');
+  count.id = 'rs_count';
+  const refresh = function () {
+    const req = Array.from(chosen);
+    const pref = prefaceLen(kind, team, req), room = runRoom(pref), n = codeLen(input.value.trim());
+    setText(count, '需求 ' + n + ' / 可用 ' + room + ' 字（引擎加的前言與格式要求佔 ' + (pref - COMPOSE_MARGIN) + ' 字，另留 ' + COMPOSE_MARGIN + ' 字，合計上限 ' + TASK_MAX + ' 字）');
+    count.classList.toggle('over', n > room);
+  };
+  input.addEventListener('input', refresh);
+  let att = st.runAtt[key];
+  if (!att || att.bot !== planBot.id) { att = createAttach(planBot.id); st.runAtt[key] = att; }
+  att.bindDrop(input);
+  const host = el('div', 'attach');
+  let spec = null;
+  const go = await modal({
+    title: kind === 'chief' ? '交給主 CEO' : '團隊任務：' + team.name, ok: '下一步：確認',
+    build: function (ctx) {
+      ctx.focus = input;
+      refresh();
+      att.onChange = function () { ctx.ok.disabled = att.busy() || att.failed(); };
+      att.mount(host);
+      att.onChange();
+      const lab = el('label', '', kind === 'chief' ? '需求（主 CEO 會自動排單）' : '需求（PM 會先排分工單）');
+      lab.setAttribute('for', 'rs_need');
+      const out = kind === 'chief'
+        ? [kv('送給', botName(planBot) + '（' + S(planBot.id) + '）'), kv('引擎與型號', engineText(planBot))]
+        : [kv('主 PM', botName(planBot) + '（' + S(planBot.id) + '）'), kv('隊員', teamRosterText(team))];
+      out.push(lab, input, count);
+      if (kind === 'chief') {
+        out.push(el('label', '', '必須用到（選配，最多 ' + REQUIRE_MAX + ' 個；主 CEO 一定會把它們排進去）'), requirePicker(chosen, refresh));
+      }
+      out.push(el('label', '', '附加檔案（選配，最多 ' + ATTACH_MAX + ' 個，會附給 ' + botName(planBot) + '）'), host);
+      return out;
+    },
+    submit: function () {
+      st.runDrafts[key] = input.value;
+      if (kind === 'chief') st.runReq = new Set(chosen);
+      if (att.busy()) return '附件還沒傳完，請等上傳完成再按下一步';
+      if (att.failed()) return '有附件上傳失敗，請重試或移除';
+      const require = Array.from(chosen);
+      const r = checkRunNeed(kind, team, input.value, require);
+      if (r.error) return r.error;
+      spec = { kind: kind, team: team || null, planBot: planBot, request: r.text, require: require,
+        attach: att.paths(), attachNames: att.names() };
+      return null;
+    }
+  });
+  att.onChange = null; att.root = null;
+  if (!go || !spec) return;
+  await confirmAndStartRun(spec, function () {
+    delete st.runDrafts[key]; att.reset(); delete st.runAtt[key];
+    if (kind === 'chief') st.runReq = new Set();
+  });
+}
+
+function openTeamRun(team) { return openRunForm('team', team); }
+function openChiefRun() { return openRunForm('chief', null); }
+
+// 確認視窗：誰、會派多少張、花錢、經品管、可暫停。確認後才呼叫 run-start（寫入不自動重試）。
+async function confirmAndStartRun(spec, onSuccess) {
+  const n = maxTasks();
+  let result = null;
+  const chief = spec.kind === 'chief';
+  const ok = await modal({
+    title: chief ? '確認交給主 CEO' : '確認送出團隊任務', ok: '確認送出',
+    build: function (ctx) {
+      ctx.focus = ctx.cancel;
+      const out = chief
+        ? [kv('送給', botName(spec.planBot) + '（' + S(spec.planBot.id) + '）'), kv('引擎與型號', engineText(spec.planBot)),
+          el('div', 'note warn', '主 CEO 會自動排單並派出最多 ' + n + ' 張工單（整棵樹合計）；每張都會花錢並經獨立品管；你可以隨時在任務看板暫停。')]
+        : [kv('團隊', spec.team.name), kv('PM', botName(spec.planBot) + '（' + S(spec.planBot.id) + '）'), kv('隊員', teamRosterText(spec.team)),
+          el('div', 'note warn', 'PM 會先排分工單，系統再自動照單派給隊員，最多 ' + n + ' 張工單（整棵樹合計）；每張都會花錢並經獨立品管；你可以隨時在任務看板暫停。')];
+      if (chief && spec.require.length) out.push(kv('必須用到', spec.require.map(targetLabel).join('、')));
+      if (spec.attach.length) out.push(kv('附件', spec.attachNames.join('、') + '（共 ' + spec.attach.length + ' 個）'));
+      out.push(el('label', '', '需求'), el('div', 'pre mono clamp', spec.request));
+      return out;
+    },
+    submit: async function () {
+      const body = spec.kind === 'chief' ? { kind: 'chief', request: spec.request } : { kind: 'team', team: spec.team.id, request: spec.request };
+      if (chief && spec.require.length) body.require = spec.require;
+      if (spec.attach.length) body.attach = spec.attach;
+      body.confirm = 'RUN';
+      try {
+        result = await api('run-start', body);
+      } catch (e) {
+        if (e instanceof ApiError && (e.kind === 'network' || e.status === 504 || e.code === 'TIMEOUT')) {
+          return '不確定有沒有建立（' + errText(e) + '）。請先到任務看板核對，不要重送。';
+        }
+        return errText(e);
+      }
+      return null;
+    }
+  });
+  if (!ok || !result) return false;
+  noteMaxTasks(result.max_tasks);
+  if (onSuccess) onSuccess();
+  toast('已建立 run，最多派出 ' + maxTasks() + ' 張工單');
+  const rid = S(result.run_id);
+  navigate(RUN_ID_PAGE_RE.test(rid) ? '#run=' + rid : '#runs');
+  return true;
+}
+
+function renderChief() {
+  const host = $('chiefHost');
+  clear(host);
+  const b = chiefBot();
+  const card = el('button', 'chiefcard');
+  card.type = 'button'; card.id = 'chiefCard';
+  if (!b) {
+    card.disabled = true;
+    const ph = el('span', 'avatar', '主');
+    ph.style.background = '#5b6470'; ph.setAttribute('aria-hidden', 'true');
+    put(card, ph,
+      put(el('span', 'bc-main'), el('span', 'bc-name', '主CEO'),
+        el('span', 'bc-sub', '尚未建立（' + (chiefId() || '還沒設定主 CEO bot') + '）')));
+    card.title = '建立主 CEO bot 之後才能交付需求';
+  } else {
+    put(card, avatarNode(b, false),
+      put(el('span', 'bc-main'), el('span', 'bc-name', '主CEO'),
+        el('span', 'bc-sub', '交給主 CEO：自動排單、照單派工　' + engineText(b))));
+    card.addEventListener('click', function () { openChiefRun(); });
+  }
+  host.appendChild(card);
+}
+
+// ==== SECTION: RUNS ====
+// 任務看板：runs 清單、run 詳情（由上而下的步驟樹，含子 run）、Operator控制。所有 API 文字只經 el／setText。
+const RUN_STATUS = { running: '進行中', paused: '暫停', done: '完成', failed: '失敗', error: '失敗（資料損壞）' };
+const RUN_FILTERS = [['all', '全部'], ['running', '進行中'], ['paused', '暫停'], ['done', '完成'], ['failed', '失敗']];
+const RUN_ID_PAGE_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const HOLD_TEXT = '上層暫停';
+const SVG_NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+const CONTROL_LABEL = { pause: '暫停', resume: '繼續', skip: '略過', retry: '重派' };
+const CONTROL_HINT = {
+  pause: '暫停後引擎不再派出新任務（已經在跑的不會被中止），子 run 一併暫停。',
+  resume: '解除暫停，引擎從下一輪繼續派單。',
+  skip: '這一步不再執行，後面依賴它的項目會當作它已處理繼續推進。',
+  retry: '失敗的這一步會用同樣內容重派一次，會再花錢並經品管；每步最多重派 1 次。'
+};
+
+function runStatusKey(s) { return s === 'error' ? 'failed' : (RUN_STATUS[s] ? s : 'unknown'); }
+function runStatusText(s) { return RUN_STATUS[s] || S(s) || '不明'; }
+function runKindText(r) { return r.kind === 'chief' ? '主CEO' : (r.kind === 'team' ? '團隊＋' + teamName(r.team) : '（無法讀取）'); }
+function clip80(text) {
+  const a = Array.from(S(text));
+  return a.length > 80 ? a.slice(0, 80).join('') + '…' : a.join('');
+}
+
+// ---- 網址：#runs 開看板，#run=<run_id> 直接開某一個 run ----
+function getHash() { try { return String(window.location.hash || ''); } catch (e) { return ''; } }
+function setHash(h) { try { window.location.hash = h; } catch (e) { /* 沒有網址列（測試殼）就略過 */ } }
+function clearRunHash() { const h = getHash(); if (h.indexOf('#run') === 0 || h === '#mon' || h.indexOf('#task=') === 0) setHash(''); }
+function navigate(h) { setHash(h); route(h); }
+
+function route(h) {
+  const hash = h === undefined ? getHash() : h;
+  if (hash === '#mon') { if ($('main').dataset.tab !== 'mon') openMon(); return; }
+  const tm = /^#task=([A-Za-z0-9_-]{1,80})$/.exec(hash);
+  const m = /^#run=([A-Za-z0-9_-]{1,64})$/.exec(hash);
+  if (!m && !tm && hash !== '#runs') return;
+  if (hash === st.lastRoute && $('main').dataset.tab === 'runs') return;
+  st.lastRoute = hash;
+  if (tm) openTaskThread(tm[1]); else if (m) openRun(m[1]); else openRunList();
+}
+
+function openRunList() {
+  st.runSel = null; st.runData = null; st.runError = null; st.taskSel = null;
+  setTab('runs');
+  renderRuns();
+  loadSoloTasks();
+  return loadRuns();
+}
+
+function openRun(id) {
+  st.runSel = id; st.runData = null; st.runError = null; st.taskSel = null;
+  resetThread('run:' + id);
+  setTab('runs');
+  renderRuns();
+  loadThread(false);
+  return loadRun(id);
+}
+
+// 單一 bot 任務（不屬於任何 run）的對話串：#task=<task_id>
+function openTaskThread(id) {
+  st.runSel = null; st.runData = null; st.runError = null; st.taskSel = id;
+  resetThread('task:' + id);
+  setTab('runs');
+  renderRuns();
+  return loadThread(false);
+}
+
+// ---- 載入與輪詢（15 秒；頁面不可見、離開看板分頁就停） ----
+async function loadRuns() {
+  const seq = ++st.runSeq;
+  try {
+    const d = await api('runs');
+    if (seq !== st.runSeq || st.runSel) return;
+    st.runs = Array.isArray(d.runs) ? d.runs : [];
+    st.runs.forEach(function (r) { noteMaxTasks(r.max_tasks); });
+    st.runsError = null;
+  } catch (e) {
+    if (seq !== st.runSeq || st.runSel) return;
+    st.runsError = errText(e); onApiError(e, function () { loadRuns(); });
+  }
+  renderRuns();
+}
+
+async function loadRun(id) {
+  const seq = ++st.runSeq;
+  try {
+    const d = await api('run', { run_id: id });
+    if (seq !== st.runSeq || st.runSel !== id) return;
+    st.runData = d.run && typeof d.run === 'object' ? d.run : null;
+    if (st.runData) noteMaxTasks(st.runData.max_tasks);
+    st.runError = st.runData ? null : '回覆裡沒有 run 內容';
+  } catch (e) {
+    if (seq !== st.runSeq || st.runSel !== id) return;
+    st.runError = errText(e); onApiError(e, function () { loadRun(id); });
+  }
+  renderRuns();
+}
+
+function updateRunsPolling() {
+  const on = $('main').dataset.tab === 'runs' && document.visibilityState === 'visible';
+  if (on) { if (!st.runsTimer) st.runsTimer = setInterval(runsTick, RUNS_POLL_MS); } else stopRunsPolling();
+}
+
+function stopRunsPolling() {
+  if (st.runsTimer) { clearInterval(st.runsTimer); st.runsTimer = null; }
+}
+
+async function runsTick() {
+  if (document.visibilityState !== 'visible' || st.runsPolling || $('main').dataset.tab !== 'runs') return;
+  if (st.runSel && st.runData && st.runData.status === 'done') return;
+  if (st.taskSel && st.thread && threadSettled()) return;
+  st.runsPolling = true;
+  try {
+    if (st.runSel) { await loadRun(st.runSel); await loadThread(true); } else if (st.taskSel) await loadThread(true); else await loadRuns();
+  } finally { st.runsPolling = false; }
+}
+
+// ---- 畫面 ----
+function statusDot(key) { return el('span', 'sdot rt-' + key); }
+
+function statusBadge(key, label) {
+  return put(el('span', 'nbadge'), statusDot(key), label);
+}
+
+function renderRuns() {
+  const head = $('runsHead'), body = $('runsBody');
+  const view = st.runSel || (st.taskSel ? 'task:' + st.taskSel : 'list');
+  const keep = st.runsView === view ? body.scrollTop : 0;
+  clear(head); clear(body);
+  if (st.runSel) renderRunDetail(head, body); else if (st.taskSel) renderTaskDetail(head, body); else renderRunList(head, body);
+  st.runsView = view;
+  body.scrollTop = keep;
+  drawAllLinks();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawAllLinks);
+}
+
+function renderRunList(head, body) {
+  put(head, el('h2', '', '任務看板'), btn('重新整理', 'small ghost', function () { loadRuns(); loadSoloTasks(); }));
+  const wrap = el('div', 'runbox');
+  body.appendChild(wrap);
+  const legend = el('div', 'legend');
+  legend.id = 'runLegend';
+  [['running', '進行中＝引擎正在推進'], ['paused', '暫停＝等Operator處理'], ['done', '完成＝已有最終交付'], ['failed', '失敗']].forEach(function (x) {
+    legend.appendChild(put(el('span'), statusDot(x[0]), x[1]));
+  });
+  wrap.appendChild(legend);
+  const sel = el('select', '');
+  sel.id = 'runFilter'; sel.setAttribute('aria-label', '依狀態篩選');
+  RUN_FILTERS.forEach(function (f) { const o = el('option', '', f[1]); o.value = f[0]; sel.appendChild(o); });
+  sel.value = st.runFilter;
+  sel.addEventListener('change', function () { st.runFilter = sel.value; renderRuns(); });
+  wrap.appendChild(put(el('div', 'rbar'), el('span', 'hint', '篩選'), sel, el('span', 'sp'),
+    el('span', 'hint', '每 15 秒自動更新；上限是整棵 run 樹合計可派出的工單數')));
+  if (st.runsError) { put(wrap, el('p', 'empty', st.runsError), btn('重試', 'small', function () { loadRuns(); })); return; }
+  const rows = st.runs.filter(function (r) {
+    return st.runFilter === 'all' || r.status === st.runFilter || (st.runFilter === 'failed' && r.status === 'error');
+  });
+  if (!rows.length) {
+    wrap.appendChild(el('p', 'empty', st.runs.length ? '這個狀態下沒有 run。' : '還沒有任何 run。從左欄「主CEO」或隊標題的「團隊任務」開始。'));
+    wrap.appendChild(soloTaskList());
+    return;
+  }
+  const list = el('div', 'runlist');
+  list.id = 'runList';
+  rows.forEach(function (r) {
+    const key = runStatusKey(r.status), id = S(r.run_id);
+    const row = el('button', 'runrow');
+    row.type = 'button'; row.dataset.run = id; row.dataset.status = S(r.status);
+    row.disabled = !RUN_ID_PAGE_RE.test(id);
+    put(row,
+      el('span', 'rr-kind', runKindText(r) + (r.parent ? '（子 run）' : '')),
+      el('span', 'rr-req', clip80(r.request || r.pause_reason)),
+      put(el('span', 'rr-st'), statusDot(key), runStatusText(r.status)),
+      el('span', 'rr-prog', '已派 ' + S(r.dispatched) + '／上限 ' + S(r.max_tasks)),
+      el('span', 'rr-time rr-sub', when(r.created_at) || '—'));
+    row.addEventListener('click', function () { navigate('#run=' + id); });
+    list.appendChild(row);
+  });
+  wrap.appendChild(list);
+  wrap.appendChild(soloTaskList());
+}
+
+function renderRunDetail(head, body) {
+  const run = st.runData;
+  put(head, btn('← 看板清單', 'small ghost', function () { navigate('#runs'); }),
+    el('h2', '', run ? runKindText(run) + '　' + S(run.run_id) : 'run ' + S(st.runSel)),
+    btn('重新整理', 'small ghost', function () { loadRun(st.runSel); loadThread(false); }));
+  const box = el('div', 'runbox');
+  box.id = 'runDetail';
+  body.appendChild(box);
+  const retry = btn('重試', 'small', function () { loadRun(st.runSel); });
+  if (st.runError && !run) { put(box, el('p', 'empty', st.runError), retry); return; }
+  if (!run) { box.appendChild(el('p', 'empty', '載入中…')); return; }
+  // 更新失敗但手上還有舊內容：舊內容留著，頂端加錯誤列。
+  if (st.runError) box.appendChild(put(el('div', 'note bad'), el('span', '', st.runError), retry));
+  threadPanels(box, run);
+  box.appendChild(put(el('h3', 'sect-title', '分工樹與控制（暫停／繼續／略過／重派／加派）')));
+  box.appendChild(runSection(run, { hold: false, parent: null, top: true }));
+}
+
+function renderTaskDetail(head, body) {
+  const t = st.thread, h = t && t.head ? t.head : null;
+  put(head, btn('← 看板清單', 'small ghost', function () { navigate('#runs'); }),
+    el('h2', '', h ? '單一任務　' + S(h.bot_name || h.bot) + '　' + S(h.task_id) : '任務 ' + S(st.taskSel)),
+    btn('重新整理', 'small ghost', function () { loadThread(true); }));
+  const box = el('div', 'runbox');
+  box.id = 'taskDetail';
+  body.appendChild(box);
+  if (h && h.title) box.appendChild(put(el('div', 'bubble you'), el('div', 'who', '任務'), el('div', 'pre', S(h.title))));
+  threadPanels(box, null);
+}
+
+function runSection(run, ctx) {
+  const sec = el('section', 'runsec');
+  sec.dataset.run = S(run.run_id);
+  const key = runStatusKey(run.status);
+  const hold = ctx.hold || run.pause_reason === HOLD_TEXT;
+  if (!ctx.top) {
+    put(sec, el('h3', 'sect-title', '子 run ' + S(run.run_id) + '（' + runKindText(run) + '）'));
+  }
+  put(sec, put(el('div', 'rbar'), statusBadge(key, runStatusText(run.status)),
+    el('span', '', '已派 ' + S(run.dispatched) + '／上限 ' + S(run.max_tasks)),
+    el('span', 'hint', '建立 ' + (when(run.created_at) || '—'))));
+  if (hold && run.status !== 'done') {
+    sec.appendChild(el('div', 'note warn', HOLD_TEXT + '：上層 run 暫停中，這個 run 跟著停；請在上層 run 按「繼續」。'));
+  } else if (run.status === 'paused' || run.status === 'failed') {
+    sec.appendChild(el('div', run.status === 'failed' ? 'note bad' : 'note warn',
+      (run.status === 'failed' ? '失敗原因：' : '暫停原因：') + (S(run.pause_reason) || '（沒有說明）')));
+  }
+  if (ctx.top || run.request) {
+    sec.appendChild(put(el('div', 'bubble you'), el('div', 'who', '需求'), clampText(S(run.request), 'run:' + S(run.run_id), renderRuns)));
+  }
+  const need = Array.isArray(run.require) ? run.require : [];
+  if (need.length) {
+    sec.appendChild(put(el('div', 'rbar'), el('span', 'hint', '必須用到'),
+      put(el('span', 'chips'), need.map(function (v) { return el('span', 'chip', targetLabel(v)); }))));
+  }
+  if (run.final_result) sec.appendChild(kv('最終交付', run.final_result));
+  const ctl = runControlsNode(run, hold);
+  if (ctl) sec.appendChild(ctl);
+  sec.appendChild(buildTree(run, { hold: hold }));
+  return sec;
+}
+
+// 按鈕只在合法狀態出現：暫停＝進行中；繼續＝暫停且不是被上層暫停；加派＝未完成。
+function runControlsNode(run, hold) {
+  if (run.status === 'done') return null;
+  const row = el('div', 'rbar runctl');
+  if (run.status === 'running') row.appendChild(btn('暫停', 'small', function () { controlRun(run, 'pause', null); }));
+  if (run.status === 'paused' && !hold) row.appendChild(btn('繼續', 'primary', function () { controlRun(run, 'resume', null); }));
+  row.appendChild(btn('加派', 'small', function () { openAdd(run); }));
+  return row;
+}
+
+const STEP_KIND = { item: '執行項', team: '交給團隊' };
+function stepKindText(run, s) {
+  if (s.type === 'plan') return run.kind === 'chief' ? '主CEO排單' : 'PM 排單';
+  if (s.type === 'integrate') return run.kind === 'chief' ? '主CEO整合' : 'PM 整合';
+  return STEP_KIND[s.type] || S(s.type) || '步驟';
+}
+
+// 步驟狀態：未派／受理／執行／品管／通過／失敗／略過。
+function stepStatus(s, child) {
+  const raw = S(s.status);
+  if (raw === 'pending') return { key: 'pending', label: '未派', dot: 'unknown', cls: 'pending' };
+  if (raw === 'skipped') return { key: 'skipped', label: '略過', dot: 'unknown', cls: 'skipped' };
+  if (raw === 'failed') return { key: 'failed', label: '失敗', dot: 'failed', cls: 'failed' };
+  if (raw === 'qc_pass') return { key: 'pass', label: '通過', dot: 'done', cls: 'pass' };
+  if (raw === 'dispatched') {
+    if (s.type === 'team') {
+      const c = child ? S(child.status) : '';
+      if (c === 'done') return { key: 'pass', label: '通過', dot: 'done', cls: 'pass' };
+      if (c === 'paused') return { key: 'paused', label: '暫停', dot: 'paused', cls: 'run' };
+      if (c === 'failed') return { key: 'failed', label: '失敗', dot: 'failed', cls: 'failed' };
+      if (c === 'running') return { key: 'exec', label: '執行', dot: 'running', cls: 'run' };
+      return { key: 'accepted', label: '受理', dot: 'running', cls: 'run' };
+    }
+    const state = S(s.state);
+    if (state === 'qc_pass') return { key: 'pass', label: '通過', dot: 'done', cls: 'pass' };
+    if (state === 'failed') return { key: 'failed', label: '失敗', dot: 'failed', cls: 'failed' };
+    if (state === 'executed') return { key: 'review', label: '品管', dot: 'running', cls: 'run' };
+    if (state === 'accepted') return { key: 'exec', label: '執行', dot: 'running', cls: 'run' };
+    return { key: 'accepted', label: '受理', dot: 'running', cls: 'run' };
+  }
+  return { key: 'unknown', label: raw || '不明', dot: 'unknown', cls: 'unknown' };
+}
+
+// 版面分層：排單在最上、各項依相依往下、整合在最後一層。回傳 [[步驟...], ...]。
+function stepLayers(steps) {
+  const byId = new Map();
+  steps.forEach(function (s) { if (!byId.has(s.id)) byId.set(s.id, s); });
+  const plans = steps.filter(function (s) { return s.type === 'plan'; });
+  const base = plans.length, layer = new Map(), visiting = new Set();
+  plans.forEach(function (s, i) { layer.set(s.id, i); });
+  function depth(s) {
+    if (layer.has(s.id)) return layer.get(s.id);
+    if (visiting.has(s.id)) return base;
+    visiting.add(s.id);
+    let d = base;
+    ids(s.depends_on).forEach(function (did) {
+      const ds = byId.get(did);
+      if (ds && ds !== s) d = Math.max(d, depth(ds) + 1);
+    });
+    visiting.delete(s.id); layer.set(s.id, d);
+    return d;
+  }
+  steps.forEach(function (s) { if (s.type !== 'integrate') depth(s); });
+  let top = base - 1;
+  layer.forEach(function (v) { top = Math.max(top, v); });
+  steps.forEach(function (s) { if (s.type === 'integrate') layer.set(s.id, top + 1); });
+  const rows = [];
+  steps.forEach(function (s) { const l = layer.get(s.id); (rows[l] = rows[l] || []).push(s); });
+  return rows.filter(Boolean);
+}
+
+// 連線：有 depends_on 就連上游；沒有的接最近的排單；整合沒有上游就接所有項目。
+function stepEdges(steps) {
+  const byId = new Map();
+  steps.forEach(function (s) { if (!byId.has(s.id)) byId.set(s.id, s); });
+  const edges = [], seen = new Set();
+  const add = function (a, b) {
+    const k = a + '>' + b;
+    if (a === b || seen.has(k)) return;
+    seen.add(k); edges.push([a, b]);
+  };
+  const plans = steps.filter(function (s) { return s.type === 'plan'; });
+  steps.forEach(function (s) {
+    if (s.type === 'plan') {
+      const i = plans.indexOf(s);
+      if (i > 0) add(plans[i - 1].id, s.id);
+      return;
+    }
+    const ups = ids(s.depends_on).filter(function (d) { return byId.has(d); });
+    if (ups.length) { ups.forEach(function (d) { add(d, s.id); }); return; }
+    if (s.type === 'integrate') {
+      steps.forEach(function (o) { if (o.type !== 'plan' && o.type !== 'integrate') add(o.id, s.id); });
+      if (!steps.some(function (o) { return o.type !== 'plan' && o.type !== 'integrate'; }) && plans.length) add(plans[plans.length - 1].id, s.id);
+    } else if (plans.length) add(plans[plans.length - 1].id, s.id);
+  });
+  return edges;
+}
+
+function svgNode(tag, attrs) {
+  const n = document.createElementNS(SVG_NS, tag);
+  Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+  return n;
+}
+
+function buildTree(run, ctx) {
+  const tree = el('div', 'tree');
+  tree.dataset.run = S(run.run_id);
+  const steps = Array.isArray(run.steps) ? run.steps : [];
+  if (!steps.length) { tree.appendChild(el('p', 'empty', '還沒有步驟。')); return tree; }
+  const svg = svgNode('svg', { 'class': 'links', 'aria-hidden': 'true' });
+  tree.appendChild(svg);
+  tree._svg = svg;
+  const cards = new Map();
+  stepLayers(steps).forEach(function (row) {
+    const box = el('div', 'tlayer');
+    row.forEach(function (s) {
+      const card = stepCard(run, s, ctx);
+      if (!cards.has(s.id)) cards.set(s.id, card);
+      box.appendChild(card);
+    });
+    tree.appendChild(box);
+  });
+  tree._edges = stepEdges(steps).filter(function (e) { return cards.has(e[0]) && cards.has(e[1]); })
+    .map(function (e) { return [e[0], e[1], cards.get(e[0]), cards.get(e[1])]; });
+  return tree;
+}
+
+function drawLinks(tree) {
+  const svg = tree._svg;
+  if (!svg || !tree._edges) return;
+  clear(svg);
+  if (typeof tree.getBoundingClientRect !== 'function') return;
+  const base = tree.getBoundingClientRect();
+  svg.setAttribute('width', String(Math.max(0, Math.round(base.width))));
+  svg.setAttribute('height', String(Math.max(0, Math.round(base.height))));
+  tree._edges.forEach(function (e) {
+    const a = e[2].getBoundingClientRect(), b = e[3].getBoundingClientRect();
+    const x1 = Math.round(a.left + a.width / 2 - base.left), y1 = Math.round(a.bottom - base.top);
+    const x2 = Math.round(b.left + b.width / 2 - base.left), y2 = Math.round(b.top - base.top);
+    const my = Math.round((y1 + y2) / 2);
+    svg.appendChild(svgNode('path', {
+      'class': 'link', 'data-from': S(e[0]), 'data-to': S(e[1]),
+      d: 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2
+    }));
+  });
+}
+
+function drawAllLinks() {
+  document.querySelectorAll('.tree').forEach(drawLinks);
+}
+
+function stepBotText(s) {
+  if (s.type === 'team') return '團隊：' + teamName(s.team);
+  const b = s.bot ? findBot(s.bot) : null;
+  return b && !b.error ? botName(b) : S(s.bot) || '（未指定）';
+}
+
+function stepCard(run, s, ctx) {
+  const child = s.child && typeof s.child === 'object' ? s.child : null;
+  const stat = stepStatus(s, child);
+  const key = S(run.run_id) + ':' + S(s.id);
+  const card = el('article', 'node n-' + stat.cls + (child ? ' wide' : ''));
+  card.dataset.step = S(s.id); card.dataset.run = S(run.run_id); card.dataset.status = stat.key;
+  card.appendChild(el('div', 'nk', stepKindText(run, s) + '・' + S(s.id)));
+  const who = el('div', 'nwho');
+  if (s.type !== 'team') {
+    const b = s.bot ? findBot(s.bot) : null;
+    who.appendChild(avatarNode(b || { id: S(s.bot), name: S(s.bot) }, false));
+  }
+  who.appendChild(el('span', 'bc-name', stepBotText(s)));
+  card.appendChild(who);
+  const marks = put(el('div', 'rbar'), statusBadge(stat.dot, stat.label));
+  if (ctx.hold && run.status !== 'done') marks.appendChild(el('span', 'hold', HOLD_TEXT));
+  if (s.added) marks.appendChild(el('span', 'nbadge', '加派'));
+  if (s.cross_team) marks.appendChild(el('span', 'nbadge', '越隊'));
+  if (s.retries) marks.appendChild(el('span', 'nbadge', '已重派 ' + S(s.retries) + ' 次'));
+  card.appendChild(marks);
+  if (s.job_id) card.appendChild(el('div', 'mono', 'job ' + S(s.job_id)));
+  const ups = ids(s.depends_on);
+  if (ups.length) card.appendChild(el('div', 'nup', '上游：' + ups.join('、')));
+  if (s.status === 'failed' && s.error) card.appendChild(el('div', 'note bad', S(s.error)));
+  const btns = el('div', 'nbtns');
+  const open = st.nodeOpen.has(key);
+  btns.appendChild(btn(open ? '收合' : '詳情', 'small', function () {
+    if (st.nodeOpen.has(key)) st.nodeOpen.delete(key); else { st.nodeOpen.add(key); ensureNodeTask(s.task_id); }
+    renderRuns();
+  }));
+  const cid = S(s.child_run_id);
+  if (cid && RUN_ID_PAGE_RE.test(cid) && cid !== S(st.runSel)) {
+    btns.appendChild(btn('見子 run', 'small', function () { navigate('#run=' + cid); }));
+  }
+  if (run.status !== 'done') {
+    if ((s.type === 'item' || s.type === 'team') && (s.status === 'pending' || s.status === 'failed')) {
+      btns.appendChild(btn('略過', 'small', function () { controlRun(run, 'skip', s); }));
+    }
+    if (s.status === 'failed' && (s.retries || 0) < 1) {
+      btns.appendChild(btn('重派', 'small', function () { controlRun(run, 'retry', s); }));
+    }
+  }
+  card.appendChild(btns);
+  if (open) card.appendChild(nodeDetail(run, s, key));
+  if (child) {
+    const holdBelow = ctx.hold || (run.status === 'paused' && !/^子 run/.test(S(run.pause_reason)));
+    card.appendChild(put(el('div', 'childbox'), runSection(child, { hold: holdBelow, parent: run, top: false })));
+  }
+  return card;
+}
+
+// ---- 節點詳情：任務內文、結果檔路徑、品管收據狀態 ----
+async function ensureNodeTask(taskId) {
+  const id = S(taskId);
+  if (!id || st.nodeTasks.has(id)) return;
+  st.nodeTasks.set(id, { loading: true, task: null, error: null });
+  try {
+    const d = await api('task', { id: id });
+    st.nodeTasks.set(id, { loading: false, task: d.task || {}, error: null });
+  } catch (e) {
+    st.nodeTasks.set(id, { loading: false, task: null, error: errText(e) });
+  }
+  renderRuns();
+}
+
+function planItem(run, sid) {
+  const items = run.plan && Array.isArray(run.plan.items) ? run.plan.items : [];
+  return items.find(function (x) { return x && S(x.id) === sid; }) || null;
+}
+
+function stepBrief(run, s) {
+  if (s.type === 'plan') return S(run.request);
+  if (s.type === 'integrate') return '整合方式：' + (S(run.plan && run.plan.integrate) || '（無）');
+  const o = planItem(run, S(s.id));
+  if (!o) return '（這一步的交代內容沒有隨 run 回傳）';
+  const lines = [];
+  [['to', '派給'], ['task', '本項任務'], ['brief', '交代'], ['deliverable', '交付物'], ['acceptance', '驗收標準']].forEach(function (p) {
+    if (o[p[0]] !== undefined && o[p[0]] !== null && o[p[0]] !== '') lines.push(p[1] + '：' + S(o[p[0]]));
+  });
+  return lines.join('\n') || '（空）';
+}
+
+function nodeDetail(run, s, key) {
+  const box = el('div', 'ndetail');
+  const c = s.task_id ? st.nodeTasks.get(S(s.task_id)) : null;
+  const d = c && c.task ? c.task : null;
+  box.appendChild(el('label', '', '任務內文'));
+  if (d && d.prompt) box.appendChild(clampText(S(d.prompt), key + ':p', renderRuns));
+  else if (c && c.loading) box.appendChild(el('div', 'pre empty', '載入中…'));
+  else {
+    box.appendChild(clampText(stepBrief(run, s), key + ':b', renderRuns));
+    if (c && c.error) box.appendChild(el('div', 'hint', '無法讀取實際派出的內文：' + c.error));
+  }
+  box.appendChild(kv('結果檔', S(s.result_path) || '（還沒有）'));
+  const q = d && d.qc ? d.qc : {};
+  box.appendChild(kv('品管', S(s.qc_status) || S(s.state) || '（尚無）'));
+  box.appendChild(kv('收據', S(q.receipt_path) || '（尚無收據）'));
+  if (q.report_path) box.appendChild(kv('品管報告', q.report_path));
+  return box;
+}
+
+// ---- 控制：每個動作都先確認；子 run 用自己的 run_id ----
+async function controlRun(run, action, step) {
+  const label = CONTROL_LABEL[action];
+  const ok = await modal({
+    title: '確認' + label, ok: '確認' + label,
+    build: function (ctx) {
+      ctx.focus = ctx.cancel;
+      return [kv('run', S(run.run_id)), step ? kv('步驟', S(step.id) + '（' + stepBotText(step) + '）') : null,
+        el('div', action === 'retry' ? 'note warn' : 'note info', CONTROL_HINT[action])];
+    },
+    submit: async function () {
+      const body = { run_id: run.run_id, action: action };
+      if (step) body.step = step.id;
+      try { await api('run-control', body); } catch (e) { return errText(e); }
+      return null;
+    }
+  });
+  if (!ok) return;
+  toast('已' + label);
+  if (st.runSel) loadRun(st.runSel);
+}
+
+function addTargets(run) {
+  const team = run.kind === 'team' ? teamById(S(run.team)) : null;
+  const allowed = team ? new Set(teamRoster(team).map(function (r) { return r.id; }).concat(st.teams ? st.teams.qa : [])) : null;
+  const out = [];
+  if (run.kind !== 'team' && st.teams) {
+    st.teams.teams.forEach(function (t) { out.push({ group: '隊', value: 'team:' + t.id, label: t.name, cross: false }); });
+  }
+  st.bots.forEach(function (b) {
+    if (b.error || b.id === chiefId()) return;
+    const id = S(b.id), cross = !!allowed && !allowed.has(id);
+    out.push({ group: allowed ? (cross ? '隊外（越隊）' : '本隊') : 'bot', value: 'bot:' + id,
+      label: botName(b) + '（' + id + '）' + (cross ? '　越隊' : ''), cross: cross });
+  });
+  return { list: out, team: team };
+}
+
+async function openAdd(run) {
+  const targets = addTargets(run);
+  const sel = el('select', ''), brief = el('textarea', ''), note = el('div', '');
+  sel.id = 'ra_to'; brief.id = 'ra_brief'; brief.rows = 5; brief.maxLength = 20000;
+  const groups = new Map();
+  targets.list.forEach(function (t) {
+    if (!groups.has(t.group)) { const g = el('optgroup'); g.label = t.group; groups.set(t.group, g); sel.appendChild(g); }
+    const o = el('option', '', t.label); o.value = t.value;
+    groups.get(t.group).appendChild(o);
+  });
+  if (targets.list.length) sel.value = targets.list[0].value;
+  const count = el('div', 'hint');
+  const refresh = function () {
+    const cur = targets.list.find(function (t) { return t.value === sel.value; });
+    setText(note, cur && cur.cross ? '越隊：這個 bot 不在「' + targets.team.name + '」的名單內，仍可加派。' : '');
+    note.className = cur && cur.cross ? 'note warn' : '';
+    const n = codeLen(brief.value.trim());
+    setText(count, n + ' / ' + ADD_BRIEF_MAX);
+    count.classList.toggle('over', n > ADD_BRIEF_MAX);
+  };
+  sel.addEventListener('change', refresh);
+  brief.addEventListener('input', refresh);
+  const labTo = el('label', '', '加派給'); labTo.setAttribute('for', 'ra_to');
+  const labBrief = el('label', '', '交代內容（要做什麼、交付什麼）'); labBrief.setAttribute('for', 'ra_brief');
+  const ok = await modal({
+    title: '加派：' + S(run.run_id), ok: '確認加派',
+    build: function (ctx) {
+      ctx.focus = sel; refresh();
+      return [targets.list.length ? null : el('div', 'note bad', '沒有可加派的對象'),
+        el('div', 'note info', '加派項目排在最後，依賴目前所有未完成項；每個加派都會花錢並經獨立品管。'),
+        labTo, sel, note, labBrief, brief, count];
+    },
+    submit: async function () {
+      const text = brief.value.trim();
+      if (!sel.value) return '請選一個對象';
+      if (!text) return '請輸入交代內容';
+      if (BAD_CHAR_RE.test(text)) return '內容含不允許的控制字元（如 Tab）；換行可以，請移除其他控制字元';
+      if (codeLen(text) > ADD_BRIEF_MAX) return '超過 ' + ADD_BRIEF_MAX + ' 字，請縮短';
+      try { await api('run-control', { run_id: run.run_id, action: 'add', to: sel.value, brief: text }); } catch (e) { return errText(e); }
+      return null;
+    }
+  });
+  if (!ok) return;
+  toast('已加派');
+  if (st.runSel) loadRun(st.runSel);
+}
+
+// ==== SECTION: ATTACH ====
+// 附加檔案：選檔或拖放後立刻分段上傳。每段原始資料 <= 1,000,000 bytes，base64 放進 JSON，每段一次 upload；
+// 整檔 SHA-256 先用 Web Crypto 算好隨每段帶上。也可從該 bot 的上傳區選既有檔。送出時只帶完成檔的絕對路徑。
+const SEG_BYTES = 1000000;
+const FILE_MAX = 200 * 1024 * 1024;
+const ATTACH_MAX = 5;
+const SEG_RETRIES = 3;
+const BLOCKED_EXT = ['exe', 'dll', 'bat', 'cmd', 'com', 'ps1', 'psm1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'msi', 'msp', 'scr', 'lnk', 'reg', 'hta', 'cpl', 'jar'];
+
+function fmtSize(n) {
+  if (typeof n !== 'number' || !isFinite(n)) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(1) + ' MB';
+}
+
+function extOf(name) {
+  const i = String(name).lastIndexOf('.');
+  return i < 0 ? '' : String(name).slice(i + 1).toLowerCase();
+}
+
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf)).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+}
+
+function toBase64(bytes) {
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += 0x8000) parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+  return btoa(parts.join(''));
+}
+
+function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+// 同一段可以安全重送（後端認得已收的同一段）：網路失敗、令牌更新、5xx 逾時、暫時忙碌或寫入失敗才重試。
+function retryable(e) {
+  if (!(e instanceof ApiError)) return false;
+  if (e.kind === 'network' || e.kind === 'token') return true;
+  if (e.kind === 'http') return e.status >= 500;
+  return e.code === 'BUSY' || e.code === 'WRITE_FAILED';
+}
+
+async function sendSegment(payload) {
+  for (let n = 0; ; n++) {
+    try { return await api('upload', payload); }
+    catch (e) {
+      if (n >= SEG_RETRIES || !retryable(e)) throw e;
+      await sleep(400 * (n + 1));
+    }
+  }
+}
+
+async function uploadItem(a, item) {
+  if (item.removed) return;
+  try {
+    item.status = 'hashing'; item.reason = ''; item.pct = 0; a.changed();
+    const sha = toHex(await crypto.subtle.digest('SHA-256', await item.file.arrayBuffer()));
+    if (item.removed) return;
+    item.status = 'uploading'; a.changed();
+    let offset = 0, uploadId = null;
+    while (offset < item.size) {
+      if (item.removed) return;
+      const end = Math.min(item.size, offset + SEG_BYTES);
+      const bytes = new Uint8Array(await item.file.slice(offset, end).arrayBuffer());
+      const payload = { bot: a.bot, name: item.name, size: item.size, sha256: sha, offset: offset, data: toBase64(bytes) };
+      if (uploadId) payload.upload_id = uploadId;
+      const r = await sendSegment(payload);
+      if (item.removed) return;
+      uploadId = r.upload_id || uploadId;
+      if (r.done) {
+        item.path = S(r.path); item.name = S(r.name); item.status = 'done'; item.pct = 100; item.file = null;
+        a.changed();
+        refreshUploadsCfg(a.bot);
+        return;
+      }
+      const got = Number(r.received);
+      if (!(got > offset) || got > item.size) throw new Error('伺服器回報的進度異常');
+      offset = got;
+      item.pct = Math.floor(offset * 100 / item.size); a.changed();
+    }
+    throw new Error('檔案已送完但伺服器沒有回報完成');
+  } catch (e) {
+    if (item.removed) return;
+    item.status = 'failed'; item.reason = errText(e); a.changed();
+  }
+}
+
+function joinPath(dir, name) {
+  const sep = dir.indexOf('\\') >= 0 ? '\\' : '/';
+  return dir.replace(/[\\/]+$/, '') + sep + name;
+}
+
+function createAttach(botId) {
+  const a = { bot: botId, items: [], msg: '', root: null, bound: [], seq: 0, onChange: null,
+    picker: { open: false, loading: false, error: '', rows: [], dir: '', sel: new Set() },
+    queue: Promise.resolve(), input: document.createElement('input') };
+  a.input.type = 'file'; a.input.multiple = true; a.input.hidden = true;
+  a.input.addEventListener('change', function () {
+    a.addFiles(Array.from(a.input.files || []));
+    a.input.value = '';
+  });
+  a.busy = function () {
+    return a.items.some(function (i) { return i.status === 'queued' || i.status === 'hashing' || i.status === 'uploading'; });
+  };
+  a.failed = function () { return a.items.some(function (i) { return i.status === 'failed'; }); };
+  a.done = function () { return a.items.filter(function (i) { return i.status === 'done' && i.path; }); };
+  a.paths = function () { return a.done().map(function (i) { return i.path; }); };
+  a.names = function () { return a.done().map(function (i) { return i.name; }); };
+  a.changed = function () { renderAttach(a); if (a.onChange) a.onChange(); };
+  a.room = function () { return ATTACH_MAX - a.items.length; };
+  a.enqueue = function (item) { a.queue = a.queue.then(function () { return uploadItem(a, item); }); };
+  a.addFiles = function (files) {
+    const notes = [];
+    files.forEach(function (file) {
+      const name = S(file.name);
+      if (a.items.length >= ATTACH_MAX) { if (notes.indexOf('附件最多 ' + ATTACH_MAX + ' 個，多的沒有加入') < 0) notes.push('附件最多 ' + ATTACH_MAX + ' 個，多的沒有加入'); return; }
+      if (file.size > FILE_MAX) { notes.push('「' + name + '」超過 200 MB，沒有上傳；大檔請直接放進該 bot 的 uploads 資料夾（路徑見右欄設定的「上傳區」）'); return; }
+      if (file.size < 1) { notes.push('「' + name + '」是空檔案，沒有上傳'); return; }
+      if (BLOCKED_EXT.indexOf(extOf(name)) >= 0) { notes.push('「' + name + '」是可執行或腳本類檔案（.' + extOf(name) + '），不收'); return; }
+      const item = { id: ++a.seq, kind: 'new', name: name, size: file.size, file: file, status: 'queued', pct: 0, reason: '', path: '' };
+      a.items.push(item);
+      a.enqueue(item);
+    });
+    a.msg = notes.join('\n');
+    a.changed();
+  };
+  a.addOld = function () {
+    const p = a.picker, notes = [];
+    p.rows.forEach(function (r) {
+      if (!p.sel.has(r.name)) return;
+      const path = joinPath(p.dir, r.name);
+      if (a.items.some(function (i) { return i.path === path; })) return;
+      if (a.items.length >= ATTACH_MAX) { notes.push('附件最多 ' + ATTACH_MAX + ' 個，多的沒有加入'); return; }
+      a.items.push({ id: ++a.seq, kind: 'old', name: S(r.name), size: r.bytes, file: null, status: 'done', pct: 100, reason: '', path: path });
+    });
+    p.sel = new Set(); p.open = false;
+    a.msg = notes.filter(function (x, i) { return notes.indexOf(x) === i; }).join('\n');
+    a.changed();
+  };
+  a.remove = function (item) {
+    item.removed = true;  // 只是不附加：不動 uploads 裡任何檔；還沒送的後續段不再送
+    a.items = a.items.filter(function (i) { return i !== item; });
+    a.msg = '';
+    a.changed();
+  };
+  a.retry = function (item) { item.status = 'queued'; item.reason = ''; a.changed(); a.enqueue(item); };
+  a.reset = function () {
+    a.items.forEach(function (i) { i.removed = true; });
+    a.items = []; a.msg = ''; a.picker.sel = new Set(); a.picker.open = false;
+    a.changed();
+  };
+  a.togglePicker = async function () {
+    const p = a.picker;
+    if (p.open) { p.open = false; a.changed(); return; }
+    p.open = true; p.loading = true; p.error = ''; a.changed();
+    try {
+      const d = await api('bot', { id: a.bot });
+      p.rows = Array.isArray(d.uploads) ? d.uploads : [];
+      p.dir = typeof d.uploads_dir === 'string' ? d.uploads_dir : '';
+    } catch (e) { p.error = errText(e); p.rows = []; }
+    p.loading = false; a.changed();
+  };
+  a.bindDrop = function (node) {
+    if (!node || a.bound.indexOf(node) >= 0) return;
+    a.bound.push(node);
+    node.addEventListener('dragover', function (ev) { if (ev.preventDefault) ev.preventDefault(); if (a.root) a.root.classList.add('drag'); });
+    node.addEventListener('dragleave', function () { if (a.root) a.root.classList.remove('drag'); });
+    node.addEventListener('drop', function (ev) {
+      if (ev.preventDefault) ev.preventDefault();
+      if (a.root) a.root.classList.remove('drag');
+      const files = ev.dataTransfer && ev.dataTransfer.files ? Array.from(ev.dataTransfer.files) : [];
+      if (files.length) a.addFiles(files);
+    });
+  };
+  a.mount = function (container) { a.root = container; a.bindDrop(container); renderAttach(a); };
+  return a;
+}
+
+function attachStatusText(i) {
+  if (i.kind === 'old') return '上傳區既有檔';
+  if (i.status === 'queued') return '排隊中';
+  if (i.status === 'hashing') return '計算校驗中';
+  if (i.status === 'uploading') return '上傳中 ' + i.pct + '%';
+  if (i.status === 'done') return '完成';
+  return '失敗：' + i.reason;
+}
+
+function renderAttach(a) {
+  const root = a.root;
+  if (!root) return;
+  clear(root);
+  const head = put(el('div', 'arow'),
+    btn('附加檔案', 'small', function () { a.input.click(); }),
+    btn('從上傳區選', 'small', function () { a.togglePicker(); }),
+    el('span', 'hint', '最多 ' + ATTACH_MAX + ' 個，單檔 200 MB 內；也可把檔案拖進來'));
+  head.appendChild(a.input);
+  root.appendChild(head);
+  if (a.msg) root.appendChild(el('div', 'note warn pre', a.msg));
+  a.items.forEach(function (i) {
+    const row = el('div', 'arow');
+    row.dataset.name = i.name;
+    put(row, el('span', 'aname mono', i.name), el('span', 'hint', fmtSize(i.size)));
+    if (i.kind === 'new' && (i.status === 'uploading' || i.status === 'hashing')) {
+      const fill = el('div', 'fill');
+      fill.style.width = i.pct + '%';
+      row.appendChild(put(el('div', 'bar'), fill));
+    }
+    row.appendChild(el('span', 'ast ' + i.status, attachStatusText(i)));
+    if (i.status === 'failed') row.appendChild(btn('重試', 'small', function () { a.retry(i); }));
+    row.appendChild(btn('移除', 'small ghost', function () { a.remove(i); }));
+    root.appendChild(row);
+  });
+  if (a.busy()) root.appendChild(el('div', 'hint', '檔案還沒傳完，送出會暫時不能按。'));
+  else if (a.failed()) root.appendChild(el('div', 'hint', '有檔案上傳失敗：請重試或移除後才能送出。'));
+  if (a.picker.open) root.appendChild(pickerNode(a));
+}
+
+function pickerNode(a) {
+  const p = a.picker, box = el('div', 'picker');
+  if (p.loading) { box.appendChild(el('div', 'hint', '讀取上傳區…')); return box; }
+  if (p.error) { put(box, el('div', 'form-err', p.error)); return box; }
+  if (!p.rows.length) { box.appendChild(el('div', 'hint', '這個 bot 的上傳區還沒有檔案。')); return box; }
+  const list = el('div', 'picklist');
+  p.rows.forEach(function (r) {
+    const path = joinPath(p.dir, r.name);
+    const taken = a.items.some(function (i) { return i.path === path; });
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = taken || p.sel.has(r.name); cb.disabled = taken;
+    cb.addEventListener('change', function () { if (cb.checked) p.sel.add(r.name); else p.sel.delete(r.name); });
+    const row = el('label', 'pickrow');
+    row.dataset.name = S(r.name);
+    put(row, cb, el('span', 'mono', r.name), el('span', 'hint', fmtSize(r.bytes) + ' · ' + when(r.mtime) + (taken ? ' · 已附加' : '')));
+    list.appendChild(row);
+  });
+  put(box, list, put(el('div', 'arow'),
+    btn('附加所選', 'small', function () { a.addOld(); }),
+    el('span', 'hint', '還能加 ' + Math.max(0, a.room()) + ' 個')));
+  return box;
+}
+
+// 右欄「上傳區」：唯讀清單，來自 bot 動詞的 uploads。
+function fillUploadsCfg() {
+  const box = $('cfgUploads');
+  if (!box) return;
+  clear(box);
+  const c = st.cfg || {}, rows = Array.isArray(c.uploads) ? c.uploads : [];
+  box.appendChild(el('div', 'hint', '資料夾：' + S(c.uploads_dir) + '（大檔請直接放進這裡）'));
+  if (!rows.length) { box.appendChild(el('p', 'empty', '上傳區目前沒有檔案。')); return; }
+  rows.forEach(function (r) {
+    put(box, put(el('div', 'mline'), el('span', 't mono', r.name), el('span', 'hint', fmtSize(r.bytes) + ' · ' + when(r.mtime))));
+  });
+}
+
+async function refreshUploadsCfg(botId) {
+  try {
+    const d = await api('bot', { id: botId });
+    if (st.sel === botId && st.cfg) { st.cfg.uploads = d.uploads; st.cfg.uploads_dir = d.uploads_dir; fillUploadsCfg(); }
+  } catch (e) { /* 右欄清單更新失敗不影響上傳結果 */ }
+}
+
+function mountComposerAttach() {
+  if (!st.sel) return;
+  if (!st.att || st.att.bot !== st.sel) {
+    st.att = createAttach(st.sel);
+    st.att.onChange = updateSendButtons;
+    st.att.bindDrop($('taskInput'));
+  }
+  st.att.mount($('attachHost'));
+  updateSendButtons();
+}
+
+// ==== SECTION: BOARD_WO3 ====
+// WO3（2026-10-19）：②任務看板的對話串與成果區、單一 bot 任務、③進度監控與額度列、①開 agent 格、成果預覽。
+// 資料全部經 /bots/api（board_api.py）；API 文字只經 el／setText／clampText。
+const PENDING_HINT = '後端還沒有這個動作的動詞（工單 1），先放好位置';
+const SIMPLE_NOTE = '8791 還沒接上看板動詞（thread），下面是用 run 資料組的簡版；指令全文、成果摘要與品管互驗要等接上後才看得到。';
+
+function resetThread(key) {
+  if (st.threadKey !== key) {
+    st.thread = null; st.threadError = null; st.threadSimple = false; st.evRun = 'all'; st.pairOpen = new Map();
+  }
+  st.threadKey = key;
+}
+
+function threadSettled() {
+  const t = st.thread, h = t && t.head;
+  if (!h) return false;
+  if (h.kind === 'run') return h.status === 'done';
+  const res = t.outputs && Array.isArray(t.outputs.results) ? t.outputs.results : [];
+  return res.length > 0 && res.every(function (r) { return r.state === 'qc_pass' || r.state === 'failed'; });
+}
+
+async function loadThread(quiet) {
+  const key = st.threadKey;
+  if (!key) return;
+  if (quiet && st.thread && threadSettled()) return;
+  const seq = ++st.threadSeq;
+  const payload = key.indexOf('run:') === 0 ? { run_id: key.slice(4) } : { id: key.slice(5) };
+  try {
+    const d = await boardApi('thread', payload);
+    if (seq !== st.threadSeq || st.threadKey !== key) return;
+    st.thread = d; st.threadError = null; st.threadSimple = false;
+  } catch (e) {
+    if (seq !== st.threadSeq || st.threadKey !== key) return;
+    if (notWired(e) && key.indexOf('run:') === 0) { st.threadSimple = true; st.threadError = null; } else {
+      st.threadError = notWired(e) ? '8791 還沒接上看板動詞（thread）' : errText(e);
+      onApiError(e, function () { loadThread(false); });
+    }
+  }
+  renderRuns();
+}
+
+function threadPanels(box, run) {
+  if (st.threadSimple && run) { box.appendChild(simpleThreadPanel(run)); return; }
+  if (!st.thread) {
+    const p = put(el('section', 'wpanel'), el('h3', '', '對話串與成果'));
+    p.id = 'threadPanel';
+    if (st.threadError) put(p, el('p', 'empty', '讀不到對話串：' + st.threadError), btn('再讀一次', 'small', function () { loadThread(false); }));
+    else p.appendChild(el('p', 'empty', '對話串載入中…'));
+    box.appendChild(p);
+    return;
+  }
+  if (st.threadError) box.appendChild(el('div', 'note bad', '對話串更新失敗（畫面是上一次讀到的）：' + st.threadError));
+  box.appendChild(outputsPanel(st.thread));
+  box.appendChild(eventsPanel(st.thread));
+  const pp = pairsPanel(st.thread);
+  if (pp) box.appendChild(pp);
+}
+
+function copyBtn(text) {
+  return btn('複製路徑', 'small ghost', function () {
+    const v = S(text);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(v).then(function () { toast('已複製：' + v); }, function () { toast(v); });
+      } else toast(v);
+    } catch (e) { toast(v); }
+  });
+}
+
+function peekBtn(label, path) { return btn(label, 'small', function () { openPeek(path); }); }
+
+function stateWord(s) { return STATE_TEXT[s] || S(s) || '—'; }
+
+function verdictNode(q) {
+  if (q.human) return el('span', 'v-human', '人工判通過');
+  const v = S(q.verdict || q.status);
+  return el('span', v === 'PASS' ? 'v-pass' : (v === 'FAIL' ? 'v-fail' : ''), v || '未判');
+}
+
+function outputsPanel(t) {
+  const o = t.outputs && typeof t.outputs === 'object' ? t.outputs : {};
+  const p = el('section', 'wpanel');
+  p.id = 'outPanel';
+  p.appendChild(put(el('h3'), '成果區', el('span', 'hint', '成品資料夾、結果檔、品管判定與收據；按「開資料夾」「預覽」在頁內看')));
+  if (o.final_result) p.appendChild(put(el('div', 'outrow'), el('b', '', '最終交付'), el('span', 'opath mono', S(o.final_result)), peekBtn('預覽', o.final_result), copyBtn(o.final_result)));
+  const dirs = Array.isArray(o.deliver_dirs) ? o.deliver_dirs : [];
+  dirs.forEach(function (d) {
+    const row = put(el('div', 'outrow deliv'), el('b', '', '成品資料夾'), el('span', 'opath mono', S(d.path)),
+      el('span', 'hint', d.exists === false ? '（資料夾不存在）' : S(d.total) + ' 個檔'));
+    if (d.exists !== false) row.appendChild(peekBtn('開資料夾', d.path));
+    row.appendChild(copyBtn(d.path));
+    p.appendChild(row);
+  });
+  if (!dirs.length) p.appendChild(el('p', 'empty', '結果裡沒有提到成品資料夾（deliverables\\<任務>_<日期>\\）。'));
+  const results = Array.isArray(o.results) ? o.results : [];
+  if (results.length) {
+    const det = put(el('details', 'arts'), el('summary', '', '各步結果檔（' + results.length + '）'));
+    results.forEach(function (r) {
+      const row = put(el('div', 'outrow'), el('b', '', S(r.who) + '｜' + S(r.step)), el('span', 'opath mono', S(r.result_path) || '（沒有結果檔）'),
+        el('span', 'hint', stateWord(r.state) + (r.model ? '・' + S(r.model) : '')));
+      if (r.exists) row.appendChild(peekBtn('預覽', r.result_path));
+      det.appendChild(row);
+    });
+    p.appendChild(det);
+  }
+  const qc = Array.isArray(o.qc) ? o.qc : [];
+  if (qc.length) {
+    const npass = qc.filter(function (q) { return !q.human && q.verdict === 'PASS'; }).length;
+    const nhuman = qc.filter(function (q) { return q.human; }).length;
+    const qdet = put(el('details', 'arts'), el('summary', '', '品管判定與收據（' + qc.length + ' 步：PASS ' + npass + '、人工判通過 ' + nhuman + '、其他 ' + (qc.length - npass - nhuman) + '）'));
+    qdet.open = qc.length <= 6;
+    p.appendChild(qdet);
+    const tb = el('table', 'qctable');
+    tb.id = 'qcTable';
+    tb.appendChild(put(el('tr'), ['步驟', '誰', '品管', '輪數', '判定', '收據', ''].map(function (h) { return el('th', '', h); })));
+    qc.forEach(function (q) {
+      const tools = put(el('td'), q.report_path ? peekBtn('品管報告', q.report_path) : null,
+        approveNode(t, q));
+      tb.appendChild(put(el('tr'), el('td', '', S(q.step)), el('td', '', S(q.who)), el('td', '', S(q.reviewer) || '—'),
+        el('td', '', S(q.rounds)), put(el('td'), verdictNode(q)),
+        put(el('td'), el('span', q.receipt_verified ? 'v-pass' : 'hint', q.receipt_verified ? '收據相符' : (q.receipt_path ? '收據未相符' : '無收據')),
+          q.receipt_path ? peekBtn('收據', q.receipt_path) : null), tools));
+    });
+    qdet.appendChild(tb);
+  }
+  const arts = Array.isArray(o.artifacts) ? o.artifacts : [];
+  if (arts.length) {
+    const ok = arts.filter(function (a) { return a.verified; }).length;
+    const det = put(el('details', 'arts'), el('summary', '', '產物雜湊核對：' + ok + '／' + arts.length + ' 相符'));
+    arts.slice(0, 200).forEach(function (a) {
+      det.appendChild(put(el('div', 'outrow'), el('span', a.verified ? 'v-pass' : 'v-fail', a.verified ? '相符' : '不符'),
+        el('span', 'opath mono', S(a.path)), el('span', 'hint', S(a.who) + '・' + S(a.bytes) + ' bytes'), peekBtn('預覽', a.path)));
+    });
+    p.appendChild(det);
+  }
+  return p;
+}
+
+// 人工判通過（工單 1 run-control action=approve）：run 沒完成、這步失敗或卡住才給；理由必填，寫進步驟的 manual_pass。
+function approveNode(t, q) {
+  if (q.manual_pass && typeof q.manual_pass === 'object') {
+    return el('span', 'hint', '人工判通過：' + S(q.manual_pass.reason) + (q.manual_pass.by ? '（' + S(q.manual_pass.by) + '）' : ''));
+  }
+  if (!q.can_approve) return q.approve_blocker ? el('span', 'hint', S(q.approve_blocker)) : null;
+  const acts = t.caps && t.caps.actions ? t.caps.actions : {};
+  if (!acts.accept) return pendingBtn('人工判通過');
+  return btn('人工判通過', 'small primary', function () { approveStep(q); });
+}
+
+function approveStep(q) {
+  let box = null;
+  return modal({
+    title: '人工判通過：' + S(q.who) + '｜' + S(q.step), ok: '確定判通過',
+    build: function (ctx) {
+      box = el('textarea'); box.id = 'approveReason'; box.rows = 3; box.setAttribute('maxlength', '2000');
+      ctx.focus = box;
+      return [el('p', 'hint', '這一步會當作通過，run 會從下一步繼續派（後面的步驟會花錢並經品管）。品管判定：' + (S(q.verdict) || S(q.status) || '—') + '。'),
+        el('label', '', '理由（必填，會記在步驟與稽核）'), box];
+    },
+    submit: async function () {
+      const reason = box.value.trim();
+      if (!reason) return '請寫判通過的理由';
+      try {
+        await protoApi('run-control', { run_id: S(q.run_id), action: 'approve', step: S(q.step), brief: reason });
+      } catch (err) { return protoErr(err, 'run-control approve'); }
+      afterIntervention('已人工判通過 ' + S(q.step));
+      return null;
+    }
+  });
+}
+
+function pendingBtn(label) {
+  const b = btn(label, 'small', null);
+  b.disabled = true;
+  b.title = PENDING_HINT;
+  b.dataset.pending = '1';
+  return b;
+}
+
+function eventGroup(type) {
+  for (let i = 0; i < EVENT_GROUPS.length; i++) { if (EVENT_GROUPS[i][2].indexOf(type) >= 0) return EVENT_GROUPS[i][0]; }
+  return 'talk';
+}
+
+function runLabels(t) {
+  const out = new Map();
+  const head = t.head || {};
+  if (head.run_id) out.set(head.run_id, head.run_kind === 'chief' ? '主CEO' : '本隊');
+  (Array.isArray(t.events) ? t.events : []).forEach(function (e) {
+    if (e.type === 'handoff' && e.child_run) out.set(S(e.child_run), S(e.to) || S(e.child_run));
+  });
+  return out;
+}
+
+function eventsPanel(t) {
+  const p = el('section', 'wpanel');
+  p.id = 'eventsPanel';
+  const all = Array.isArray(t.events) ? t.events : [];
+  const SRC = {
+    timeline: '來源：timeline.jsonl（訊息流）',
+    'timeline+derived': '來源：timeline.jsonl（訊息流）為主，品管互驗與事件流沒記到的部分由 run.json＋工單檔補上',
+    derived: '來源：run.json＋工單檔推導（這個任務還沒有 timeline.jsonl）'
+  };
+  const src = SRC[t.source] || '來源：' + S(t.source);
+  p.appendChild(put(el('h3'), '對話串', el('span', 'hint', '依時間：Operator需求→主CEO 想法→對各隊指令→PM 拆分→隊員收到的指令→交回成果→品管互驗；' + src)));
+  const bar = el('div', 'evfilter');
+  EVENT_GROUPS.forEach(function (g) {
+    const n = all.filter(function (e) { return eventGroup(e.type) === g[0]; }).length;
+    const box = el('input');
+    box.type = 'checkbox'; box.checked = st.evShow.has(g[0]); box.dataset.group = g[0];
+    box.addEventListener('change', function () { if (box.checked) st.evShow.add(g[0]); else st.evShow.delete(g[0]); renderRuns(); });
+    bar.appendChild(put(el('label', 'pickrow'), box, g[1] + '（' + n + '）'));
+  });
+  const labels = runLabels(t);
+  if (labels.size > 1) {
+    const sel = el('select');
+    sel.id = 'evRun'; sel.setAttribute('aria-label', '只看哪一隊');
+    const o0 = el('option', '', '全部隊'); o0.value = 'all'; sel.appendChild(o0);
+    labels.forEach(function (name, id) { const o = el('option', '', name); o.value = id; sel.appendChild(o); });
+    sel.value = st.evRun;
+    sel.style.width = 'auto';
+    sel.addEventListener('change', function () { st.evRun = sel.value; renderRuns(); });
+    bar.appendChild(sel);
+  }
+  p.appendChild(bar);
+  const rootId = t.head && t.head.run_id;
+  const shown = all.filter(function (e) {
+    return st.evShow.has(eventGroup(e.type)) && (st.evRun === 'all' || S(e.run_id) === st.evRun);
+  });
+  const list = el('div', 'evlist');
+  list.id = 'evList';
+  if (!shown.length) list.appendChild(el('p', 'empty', all.length ? '篩選後沒有訊息。' : '還沒有任何訊息。'));
+  shown.forEach(function (e) { list.appendChild(evNode(t, e, rootId && e.run_id && e.run_id !== rootId ? 1 : 0)); });
+  p.appendChild(list);
+  return p;
+}
+
+function evNode(t, e, depth) {
+  const n = el('div', 'ev t-' + S(e.type).replace(/[^a-z_]/g, '') + (depth ? ' depth1' : ''));
+  n.dataset.type = S(e.type); n.dataset.seq = S(e.seq);
+  const who = S(e.from) + (e.to ? ' → ' + S(e.to) : '');
+  const head = put(el('div', 'evhead'), el('span', 'evtype', EVENT_LABEL[e.type] || S(e.type)), el('span', '', who), el('span', '', when(e.at) || ''));
+  if (e.outcome) head.appendChild(el('span', e.outcome === 'failed' ? 'v-fail' : (e.outcome === 'succeeded' ? 'v-pass' : ''), OUTCOME_LABEL[e.outcome] || S(e.outcome)));
+  if (e.model) head.appendChild(el('span', 'hint', S(e.model)));
+  if (e.type === 'qc' && e.verdict) head.appendChild(el('span', e.verdict === 'PASS' ? 'v-pass' : 'v-fail', S(e.verdict)));
+  put(n, head, el('div', 'evtitle', S(e.title)));
+  const body = S(e.text);
+  if (body) n.appendChild(clampText(body, 'ev:' + st.threadKey + ':' + S(e.seq), renderRuns));
+  const btns = el('div', 'evbtns');
+  if (e.result_path) btns.appendChild(peekBtn('看全文', e.result_path));
+  else if (e.path) btns.appendChild(peekBtn('看全文', e.path));
+  if (Array.isArray(e.artifacts) && e.artifacts.length) btns.appendChild(el('span', 'hint', '產物 ' + e.artifacts.length + ' 個（見成果區）'));
+  const acts = t.caps && t.caps.actions ? t.caps.actions : {};
+  if (e.summary3 && typeof e.summary3 === 'object') {
+    n.appendChild(put(el('div', 'hint'), '三句摘要：改了 ' + (S(e.summary3.changed) || '—') + '｜發現 ' + (S(e.summary3.found) || '—') + '｜還剩 ' + (S(e.summary3.left) || '—')));
+  }
+  if (e.type === 'question' && !e.resolved) {
+    if (acts.reply && e.task_id && e.question_id) btns.appendChild(btn('回答 ask', 'small primary', function () { answerAsk(e); }));
+    else btns.appendChild(pendingBtn('回答 ask'));
+  }
+  if (e.type === 'decision_gate' && !e.resolved) {
+    if (acts['gate-resolve'] && e.gate_id && e.run_id) {
+      btns.appendChild(btn('放行閘', 'small primary', function () { resolveGate(e, 'approve'); }));
+      btns.appendChild(btn('駁回', 'small danger', function () { resolveGate(e, 'reject'); }));
+    } else btns.appendChild(pendingBtn('放行閘'));
+  }
+  if (Array.isArray(e.options) && e.options.length && !e.resolved) btns.appendChild(el('span', 'hint', '選項：' + e.options.map(S).join('／')));
+  if (btns.childNodes.length) n.appendChild(btns);
+  return n;
+}
+
+function protoErr(e, verb) {
+  if (notWired(e)) return '8791 還沒放行 ' + verb + ' 動詞（見接線補丁），這次沒有送出。';
+  return errText(e);
+}
+
+async function afterIntervention(msg) {
+  toast(msg);
+  if (st.runSel) loadRun(st.runSel);
+  await loadThread(false);
+}
+
+function answerAsk(e) {
+  let pick = null, box = null;
+  return modal({
+    title: '回答 ' + S(e.from) + ' 的提問', ok: '送出回答',
+    build: function (ctx) {
+      box = el('textarea'); box.id = 'askAnswer'; box.rows = 4; box.setAttribute('maxlength', '4000');
+      const out = [el('div', 'pre', S(e.text) || S(e.title))];
+      if (Array.isArray(e.options) && e.options.length) {
+        pick = el('select'); pick.id = 'askPick';
+        const o0 = el('option', '', '（自己寫）'); o0.value = ''; pick.appendChild(o0);
+        e.options.forEach(function (x) { const o = el('option', '', S(x)); o.value = S(x); pick.appendChild(o); });
+        pick.addEventListener('change', function () { if (pick.value) box.value = pick.value; });
+        out.push(el('label', '', '選一個'), pick);
+      }
+      ctx.focus = box;
+      return out.concat([el('label', '', '回答'), box, el('p', 'hint', '回答會寫進這張工單的協定檔，等著的 bot 下一次查詢就會收到。')]);
+    },
+    submit: async function () {
+      const answer = box.value.trim();
+      if (!answer) return '請先寫回答';
+      try {
+        await protoApi('reply', { task_id: S(e.task_id), question_id: S(e.question_id), answer: answer });
+      } catch (err) { return protoErr(err, 'reply'); }
+      afterIntervention('已回答 ' + S(e.question_id));
+      return null;
+    }
+  });
+}
+
+function resolveGate(e, decision) {
+  let box = null;
+  const word = decision === 'approve' ? '放行' : '駁回';
+  return modal({
+    title: word + '決策閘 ' + S(e.gate_id), ok: '確定' + word,
+    build: function (ctx) {
+      box = el('textarea'); box.id = 'gateAnswer'; box.rows = 3; box.setAttribute('maxlength', '4000');
+      ctx.focus = box;
+      return [el('div', 'pre', S(e.title)), S(e.text) ? el('div', 'pre', S(e.text)) : null,
+        el('p', 'hint', decision === 'approve' ? '放行後，被這個閘卡住的分工項會在下一輪派出（會花錢並經品管）。' : '駁回後，被卡住的分工項不會派出，閘會重新等你決定。'),
+        el('label', '', '補充說明（選填）'), box].filter(Boolean);
+    },
+    submit: async function () {
+      const body = { run_id: S(e.run_id), gate: S(e.gate_id), decision: decision };
+      if (box.value.trim()) body.answer = box.value.trim();
+      try { await protoApi('gate-resolve', body); } catch (err) { return protoErr(err, 'gate-resolve'); }
+      afterIntervention('決策閘 ' + S(e.gate_id) + ' 已' + word);
+      return null;
+    }
+  });
+}
+
+function pairsPanel(t) {
+  const pairs = Array.isArray(t.pairs) ? t.pairs : [];
+  if (!pairs.length) return null;
+  const p = el('section', 'wpanel');
+  p.id = 'pairsPanel';
+  p.appendChild(put(el('h3'), '互驗串（TalkBox 逐則）', el('span', 'hint', '執行↔驗收兩個 AI 的對話')));
+  pairs.forEach(function (x) {
+    const name = S(x.name), state = st.pairOpen.get(name);
+    const row = put(el('div', 'outrow'), el('b', '', name), el('span', 'opath', S(x.topic)),
+      el('span', 'hint', (x.status === 'closed' ? '已關閉' : '進行中') + '・' + S(x.turns) + ' 則'),
+      btn(state ? '收合' : '展開', 'small', function () { togglePair(name); }));
+    p.appendChild(row);
+    if (state) {
+      const box = el('div', 'pairmsgs');
+      if (state.error) box.appendChild(el('p', 'empty', state.error));
+      else if (!state.data) box.appendChild(el('p', 'empty', '載入中…'));
+      else (Array.isArray(state.data.messages) ? state.data.messages : []).forEach(function (m) {
+        box.appendChild(put(el('div', m.kind === 'observer' ? 'msg obs' : 'msg'), el('div', 'who', '#' + S(m.seq) + ' ' + S(m.speaker)),
+          clampText(S(m.text), 'pair:' + name + ':' + S(m.seq), renderRuns)));
+      });
+      p.appendChild(box);
+    }
+  });
+  return p;
+}
+
+async function togglePair(name) {
+  if (st.pairOpen.has(name)) { st.pairOpen.delete(name); renderRuns(); return; }
+  st.pairOpen.set(name, { data: null, error: null });
+  renderRuns();
+  try {
+    const d = await api('pair', { name: name });
+    if (st.pairOpen.has(name)) st.pairOpen.set(name, { data: d, error: null });
+  } catch (e) {
+    if (st.pairOpen.has(name)) st.pairOpen.set(name, { data: null, error: errText(e) });
+  }
+  renderRuns();
+}
+
+// 8791 尚未接上 thread 時：只用 run 動詞的資料組一條簡版串（需求→分工單→各步狀態→最終交付）。
+function simpleThreadPanel(run) {
+  const p = el('section', 'wpanel');
+  p.id = 'threadPanel';
+  p.appendChild(put(el('h3'), '對話串（簡版）'));
+  p.appendChild(el('div', 'note warn', SIMPLE_NOTE));
+  const list = el('div', 'evlist');
+  list.id = 'evList';
+  function walkRun(r, depth) {
+    const lead = r.kind === 'chief' ? '主CEO' : 'PM';
+    if (depth === 0) list.appendChild(simpleEv('request', 'Operator → ' + lead, 'Operator的需求', S(r.request), depth));
+    const plan = r.plan && Array.isArray(r.plan.items) ? r.plan.items : [];
+    plan.forEach(function (it) {
+      const to = it.to ? targetLabel(it.to) : botLabel(it.bot);
+      list.appendChild(simpleEv('dispatch', lead + ' → ' + to, '分工 ' + S(it.id), [S(it.brief), S(it.task), it.deliverable ? '交付物：' + S(it.deliverable) : '', it.acceptance ? '驗收標準：' + S(it.acceptance) : ''].filter(Boolean).join('\n'), depth));
+    });
+    if (r.plan && r.plan.integrate) list.appendChild(simpleEv('plan', lead, '整合方式', S(r.plan.integrate), depth));
+    (Array.isArray(r.steps) ? r.steps : []).forEach(function (s) {
+      if (s.child) { walkRun(s.child, depth + 1); return; }
+      const ss = stepStatus(s, null);
+      list.appendChild(simpleEv(ss.key === 'pass' ? 'worker_done' : 'status', s.bot ? botLabel(s.bot) : S(s.team), stepKindText(r, s) + ' ' + S(s.id) + '：' + ss.label,
+        s.result_path ? '結果檔：' + S(s.result_path) : (s.error ? '錯誤：' + S(s.error) : ''), depth));
+    });
+    if (r.final_result) list.appendChild(simpleEv('merge_ready', lead, '最終交付', S(r.final_result), depth));
+  }
+  walkRun(run, 0);
+  p.appendChild(list);
+  return p;
+}
+
+function simpleEv(type, who, title, text, depth) {
+  const n = el('div', 'ev t-' + type + (depth ? ' depth1' : ''));
+  n.dataset.type = type;
+  put(n, put(el('div', 'evhead'), el('span', 'evtype', EVENT_LABEL[type] || type), el('span', '', who)), el('div', 'evtitle', title));
+  if (text) n.appendChild(el('div', 'pre', text));
+  return n;
+}
+
+function botLabel(id) { const b = findBot(S(id)); return b ? botName(b) : S(id); }
+
+// ---- 單一 bot 任務清單（看板清單下方） ----
+async function loadSoloTasks() {
+  try {
+    const d = await api('tasks', { limit: 20 });
+    st.soloTasks = Array.isArray(d.tasks) ? d.tasks : []; st.soloError = null;
+  } catch (e) { st.soloError = errText(e); }
+  if (!st.runSel && !st.taskSel && $('main').dataset.tab === 'runs') renderRuns();
+}
+
+function soloTaskList() {
+  const box = el('section', 'solobox');
+  box.id = 'soloTasks';
+  box.appendChild(el('h3', 'sect-title', '最近的 bot 工單（含 run 派出的；點進去看對話串與成果）'));
+  if (st.soloError) { box.appendChild(el('p', 'empty', st.soloError)); return box; }
+  if (!st.soloTasks.length) { box.appendChild(el('p', 'empty', '沒有工單。')); return box; }
+  st.soloTasks.forEach(function (t) {
+    const id = S(t.task_id);
+    const row = el('button', 'taskrow');
+    row.type = 'button'; row.dataset.task = id;
+    put(row, el('span', '', botLabel(t.bot_id)), el('span', 'rr-req', clip80(t.title)),
+      put(el('span', 'rr-st'), el('span', 'sdot s-' + (STATE_TEXT[t.state] ? S(t.state) : 'unknown')), stateWord(t.state)),
+      el('span', 'rr-sub', when(t.at) || '—'));
+    row.addEventListener('click', function () { navigate('#task=' + id); });
+    box.appendChild(row);
+  });
+  return box;
+}
+
+// ---- 成果預覽（資料夾清單、文字檔內容；二進位只給路徑） ----
+function openPeek(path) {
+  let holder = null;
+  const show = async function (p) {
+    clear(holder);
+    holder.appendChild(el('p', 'empty', '讀取中…'));
+    let d = null, err = null;
+    try { d = await boardApi('peek', { path: S(p) }); } catch (e) { err = notWired(e) ? '8791 還沒接上看板動詞（peek）；路徑：' + S(p) : errText(e); }
+    clear(holder);
+    if (err) { put(holder, el('p', 'empty', err), copyBtn(p)); return; }
+    put(holder, put(el('div', 'outrow'), el('span', 'opath mono', S(d.path)), copyBtn(d.path),
+      d.parent ? btn('上一層', 'small ghost', function () { show(d.parent); }) : null));
+    if (d.kind === 'dir') {
+      const list = el('div', 'peeklist');
+      const entries = Array.isArray(d.entries) ? d.entries : [];
+      if (!entries.length) list.appendChild(el('p', 'empty', '（空資料夾）'));
+      entries.forEach(function (x) {
+        list.appendChild(put(el('div', 'outrow'), el('span', 'opath', (x.dir ? '📁 ' : '') + S(x.name)),
+          el('span', 'hint', x.dir ? '資料夾' : S(x.bytes) + ' bytes'), btn(x.dir ? '進入' : '預覽', 'small', function () { show(x.path); })));
+      });
+      holder.appendChild(list);
+    } else if (typeof d.text === 'string') {
+      holder.appendChild(el('div', 'pre peektext', d.text));
+    } else {
+      holder.appendChild(el('p', 'empty', (d.too_large ? '檔案太大' : '這是二進位檔') + '（' + S(d.bytes) + ' bytes），請複製路徑在檔案總管開。'));
+    }
+  };
+  modal({
+    title: '預覽成果', cancel: '關閉', hideOk: true,
+    build: function () { holder = el('div', 'peekbox'); holder.id = 'peekBox'; show(path); return [holder]; }
+  });
+}
+
+// ---- ③ 進度監控（只看不按）與額度列 ----
+function openMon() {
+  setTab('mon');
+  renderMon();
+  return monTick(true);
+}
+
+function updateMonPolling() {
+  const on = $('main').dataset.tab === 'mon' && document.visibilityState === 'visible';
+  if (on) { if (!st.monTimer) st.monTimer = setInterval(monTick, MON_POLL_MS); } else stopMonPolling();
+}
+
+function stopMonPolling() { if (st.monTimer) { clearInterval(st.monTimer); st.monTimer = null; } }
+
+async function monTick(force) {
+  if (st.monPolling || (!force && (document.visibilityState !== 'visible' || $('main').dataset.tab !== 'mon'))) return;
+  st.monPolling = true;
+  try {
+    await Promise.all([
+      boardApi('monitor').then(function (d) { st.mon = d; st.monError = null; }, function (e) {
+        st.monError = notWired(e) ? '8791 還沒接上看板動詞（monitor）' : errText(e); onApiError(e, function () { monTick(true); });
+      }),
+      boardApi('quota').then(function (d) { st.quota = d; st.quotaError = null; }, function (e) {
+        st.quotaError = notWired(e) ? '8791 還沒接上看板動詞（quota）' : errText(e);
+      })
+    ]);
+  } finally { st.monPolling = false; }
+  renderMon();
+}
+
+function hhmm(at) { const s = S(at); const m = /T(\d\d:\d\d)/.exec(s); return m ? s.slice(5, 10).replace('-', '/') + ' ' + m[1] : s; }
+
+function quotaPanel() {
+  const p = el('section', 'wpanel');
+  p.id = 'quotaPanel';
+  const q = st.quota;
+  const h = put(el('h3'), '各引擎額度', el('span', 'hint', '每 15 秒更新；剩餘低於門檻標紅'));
+  if (q && q.source === 'fake') h.appendChild(el('span', 'fakeflag', '假資料（等工單 2 的額度檔）'));
+  if (q && typeof q.stale_sec === 'number' && q.stale_sec > 600) h.appendChild(el('span', 'lvtext-warn', '額度檔 ' + Math.round(q.stale_sec / 60) + ' 分鐘沒更新'));
+  p.appendChild(h);
+  if (st.quotaError && !q) { p.appendChild(el('p', 'empty', '讀不到額度：' + st.quotaError)); return p; }
+  if (!q) { p.appendChild(el('p', 'empty', '載入中…')); return p; }
+  if (st.quotaError) p.appendChild(el('div', 'note bad', '額度更新失敗（顯示上一次讀到的）：' + st.quotaError));
+  if (Array.isArray(q.errors) && q.errors.length) p.appendChild(el('div', 'note warn', '收集器這輪有來源失敗：' + q.errors.map(S).join('；')));
+  const th = q.thresholds || {};
+  const row = el('div', 'qrow');
+  (Array.isArray(q.engines) ? q.engines : []).forEach(function (e) {
+    const lv = S(e.level) || 'unknown';
+    const card = el('div', 'qcard lv-' + lv);
+    card.dataset.engine = S(e.engine); card.dataset.level = lv;
+    card.appendChild(put(el('div', 'qname'), el('span', '', S(e.label) || S(e.engine)), el('span', lv === 'bad' ? 'lvtext-bad' : (lv === 'warn' ? 'lvtext-warn' : 'hint'), LEVEL_TEXT[lv] || lv)));
+    (Array.isArray(e.windows) ? e.windows : []).forEach(function (w) {
+      const fill = el('div', 'fill lv-' + S(w.level));
+      fill.style.width = Math.max(0, Math.min(100, Number(w.used_pct) || 0)) + '%';
+      card.appendChild(put(el('div', 'qwin'), el('span', '', S(w.label) || S(w.name)), put(el('div', 'meter'), fill),
+        el('span', w.level === 'bad' ? 'lvtext-bad' : (w.level === 'warn' ? 'lvtext-warn' : ''), w.left_pct === null || w.left_pct === undefined ? '—' : '剩 ' + S(w.left_pct) + '%')));
+      card.appendChild(el('div', 'hint', (w.reset_passed ? '已過重置時間（視為 0%）' : '已用 ' + (w.used_pct === null || w.used_pct === undefined ? '查無' : S(w.used_pct) + '%')) +
+        (w.resets_at && !w.reset_passed ? '・' + hhmm(w.resets_at) + ' 重置' : '')));
+    });
+    (Array.isArray(e.accounts) ? e.accounts : []).forEach(function (a) {
+      card.appendChild(put(el('div', 'mrow'), el('b', '', S(a.label) || S(a.id)),
+        el('span', a.level === 'bad' && a.logged_in !== false ? 'lvtext-bad' : (a.level === 'warn' ? 'lvtext-warn' : ''),
+          '今日 ' + (a.calls_today === null || a.calls_today === undefined ? '—' : S(a.calls_today)) + ' 次' + (a.limit ? '／' + S(a.limit) + '（剩 ' + S(a.left_pct) + '%）' : '')),
+        el('span', a.logged_in === false ? 'lvtext-bad' : 'hint', a.logged_in === false ? '未登入' : (a.logged_in ? '已登入' : '登入不明'))));
+    });
+    if (e.gpu) {
+      const g = e.gpu;
+      card.appendChild(el('div', '', S(g.name) + '：GPU ' + S(g.util_pct) + '%・顯存 ' + Math.round((Number(g.mem_used_mb) || 0) / 1024) + '／' + Math.round((Number(g.mem_total_mb) || 0) / 1024) + ' GB'));
+      card.appendChild(el('div', 'hint', '佇列 ' + S(e.queue) + '・健康 ' + (S(e.health) || '不明')));
+    }
+    if (e.services) card.appendChild(el('div', 'hint', S(e.services)));
+    if (e.calls_today !== undefined) card.appendChild(el('div', '', '今日呼叫 ' + S(e.calls_today) + ' 次'));
+    if (e.credits !== undefined) card.appendChild(el('div', '', '點數 ' + S(e.credits)));
+    if (e.stale) card.appendChild(el('div', 'lvtext-warn', (S(e.stale_reason) || '資料過期') + '，當作查無'));
+    if (e.updated_at) card.appendChild(el('div', 'hint', '資料時間 ' + hhmm(e.updated_at) + (e.source ? '・' + S(e.source) : '')));
+    if (lv === 'unknown' && !(e.windows || e.accounts || e.gpu)) card.appendChild(el('div', 'hint', S(e.note) || '查無'));
+    else if (e.note) card.appendChild(el('div', 'hint', S(e.note)));
+    row.appendChild(card);
+  });
+  p.appendChild(row);
+  p.appendChild(el('div', 'hint', '門檻：剩餘低於 ' + S(th.warn_left) + '% 標黃、低於 ' + S(th.bad_left) + '% 標紅' + (q.generated_at ? '・資料時間 ' + hhmm(q.generated_at) : '')));
+  return p;
+}
+
+const MON_STATE = { pass: '通過', running: '進行中', failed: '失敗', pending: '排隊' };
+function histNode(c) {
+  const total = (c.passed || 0) + (c.running || 0) + (c.failed || 0) + (c.pending || 0);
+  const h = el('div', 'hist');
+  h.setAttribute('role', 'img');
+  h.setAttribute('aria-label', '通過 ' + (c.passed || 0) + '、進行中 ' + (c.running || 0) + '、失敗 ' + (c.failed || 0) + '、排隊 ' + (c.pending || 0));
+  [['passed', 'h-pass'], ['running', 'h-run'], ['failed', 'h-fail'], ['pending', 'h-pend']].forEach(function (x) {
+    const n = c[x[0]] || 0;
+    if (!n || !total) return;
+    const s = el('span', x[1]);
+    s.style.width = (100 * n / total) + '%';
+    h.appendChild(s);
+  });
+  return h;
+}
+
+function renderMon() {
+  const head = $('monHead'), body = $('monBody');
+  const keep = body.scrollTop;
+  clear(head); clear(body);
+  put(head, el('h2', '', '進度監控'), el('span', 'hint', '只看不按；每 15 秒更新'), btn('重新整理', 'small ghost', function () { monTick(true); }));
+  const box = el('div', 'runbox');
+  box.id = 'monView';
+  body.appendChild(box);
+  box.appendChild(quotaPanel());
+  const m = st.mon;
+  if (st.monError && !m) { put(box, el('p', 'empty', '讀不到進度：' + st.monError)); body.scrollTop = keep; return; }
+  if (!m) { box.appendChild(el('p', 'empty', '載入中…')); return; }
+  if (st.monError) box.appendChild(el('div', 'note bad', '更新失敗（畫面是上一次讀到的）：' + st.monError));
+  const warns = Array.isArray(m.warnings) ? m.warnings : [];
+  const wp = put(el('section', 'wpanel'), el('h3', '', '卡住與警示（' + warns.length + '）'));
+  wp.id = 'warnPanel';
+  if (!warns.length) wp.appendChild(el('p', 'empty', '沒有卡住的工單。'));
+  else wp.appendChild(put(el('ul', 'warnlist'), warns.map(function (w) { return el('li', w.level === 'bad' ? 'lvtext-bad' : 'lvtext-warn', S(w.text)); })));
+  box.appendChild(wp);
+  const running = Array.isArray(m.running) ? m.running : [];
+  const rp = put(el('section', 'wpanel'), el('h3', '', '正在跑的工單（' + running.length + '）'));
+  rp.id = 'runningPanel';
+  if (!running.length) rp.appendChild(el('p', 'empty', '目前沒有工單在跑。'));
+  running.forEach(function (x) {
+    rp.appendChild(put(el('div', 'mrow'), el('span', 'mlabel', S(x.who) + '｜' + S(x.step)), el('span', 'mono', S(x.job)),
+      el('span', x.stall ? 'lvtext-bad' : '', S(x.verdict)), el('span', 'hint', '執行 ' + (S(x.model) || '—') + '・品管 ' + (S(x.qc_model) || '—') + '・已 ' + S(x.minutes) + ' 分')));
+  });
+  box.appendChild(rp);
+  (Array.isArray(m.trees) ? m.trees : []).forEach(function (t) {
+    const tp = el('section', 'wpanel montree');
+    tp.dataset.run = S(t.run_id);
+    tp.appendChild(put(el('h3'), statusBadge(runStatusKey(t.status), runStatusText(t.status)), el('span', '', clip80(t.request)),
+      btn('看對話串', 'small ghost', function () { navigate('#run=' + S(t.run_id)); })));
+    const fill = el('div', 'fill' + (t.used >= t.cap ? ' lv-bad' : (t.used >= t.cap * 0.8 ? ' lv-warn' : '')));
+    fill.style.width = Math.min(100, 100 * (Number(t.used) || 0) / Math.max(1, Number(t.cap) || 15)) + '%';
+    tp.appendChild(put(el('div', 'usebar'), el('b', '', '工單用量'), put(el('div', 'meter'), fill), el('span', '', S(t.used) + '／' + S(t.cap) + ' 張')));
+    (Array.isArray(t.rows) ? t.rows : []).forEach(function (r) {
+      const c = r.counts || {};
+      tp.appendChild(put(el('div', 'mrow'), el('span', 'mlabel', S(r.label)), histNode(c),
+        el('span', 'hint', '通過 ' + S(c.passed) + '・進行中 ' + S(c.running) + '・失敗 ' + S(c.failed) + '・排隊 ' + S(c.pending))));
+      const det = put(el('details', 'arts'), el('summary', '', S(r.label) + '：每步執行／品管模型'));
+      const tb = el('table', 'qctable');
+      tb.appendChild(put(el('tr'), ['步驟', '種類', '誰', '狀態', '執行模型', '品管模型'].map(function (x) { return el('th', '', x); })));
+      (Array.isArray(r.steps) ? r.steps : []).forEach(function (s) {
+        tb.appendChild(put(el('tr'), el('td', '', S(s.id)), el('td', '', S(s.kind)), el('td', '', S(s.who)),
+          el('td', s.state === 'failed' ? 'v-fail' : (s.state === 'pass' ? 'v-pass' : ''), (MON_STATE[s.state] || S(s.state)) + (s.human ? '（人工）' : '') + (s.skipped ? '（略過）' : '')),
+          el('td', '', (S(s.model) || '—') + (s.planned && s.model ? '（預計）' : '')), el('td', '', S(s.qc_model) || '—')));
+      });
+      det.appendChild(tb);
+      tp.appendChild(det);
+    });
+    box.appendChild(tp);
+  });
+  if (!(m.trees || []).length) box.appendChild(el('p', 'empty', '還沒有任何 run。'));
+  body.scrollTop = keep;
+}
+
+// ---- ① 開 agent 格（並排、四態小點＋注意力徽章） ----
+async function loadAgents() {
+  try { st.agents = await boardApi('agents'); st.agentsError = null; st.agentsRetry = false; } catch (e) {
+    st.agentsError = notWired(e) ? '8791 還沒接上看板動詞（agents）' : errText(e);
+    st.agentsRetry = !notWired(e); // 狀態檔暫時讀不到（含第一次就失敗）：照週期重試；8791 根本沒接就不白打
+  }
+  renderDock();
+  updateAgentPolling();
+}
+
+function updateAgentPolling() {
+  const tab = $('main').dataset.tab;
+  // 假資料不會變，不輪詢；接上工單 2 的真狀態檔（source=live）才定時更新。
+  // 讀取暫時失敗時照樣輪詢（上次讀到的是真狀態檔才算），下一輪成功就恢復；假資料回到可見或按重新整理時重讀一次。
+  const on = tab !== 'runs' && tab !== 'mon' && st.dockOpen && document.visibilityState === 'visible' &&
+    (!!st.agents && st.agents.source === 'live' || !!st.agentsRetry);
+  if (on) { if (!st.agentTimer) st.agentTimer = setInterval(agentTick, AGENT_POLL_MS); } else stopAgentPolling();
+}
+
+function stopAgentPolling() { if (st.agentTimer) { clearInterval(st.agentTimer); st.agentTimer = null; } }
+
+async function agentTick() {
+  if (st.agentPolling || document.visibilityState !== 'visible') return;
+  st.agentPolling = true;
+  try { await loadAgents(); } finally { st.agentPolling = false; }
+}
+
+function renderDock() {
+  const cells = $('dockCells'), src = $('dockSrc');
+  clear(cells);
+  const a = st.agents;
+  const list = a && Array.isArray(a.agents) ? a.agents : [];
+  const total = a && typeof a.total === 'number' ? a.total : list.length;
+  const cnt = a && a.counts ? '：工作中 ' + S(a.counts.working) + '・卡住 ' + S(a.counts.blocked) + '・等回覆 ' + S(a.counts.waiting) + '・完成 ' + S(a.counts.done) : '';
+  setText($('dockToggle'), (st.dockOpen ? '▾ ' : '▸ ') + 'agent（' + (total > list.length ? '顯示 ' + list.length + '／' : '') + total + ' 格' + cnt + '）');
+  if (st.agentsError && !a) { setText(src, '讀不到格子狀態：' + st.agentsError); return; }
+  if (!a) { setText(src, '載入中…'); return; }
+  const stale = typeof a.stale_sec === 'number' && a.stale_sec > 600 ? '・狀態檔 ' + Math.round(a.stale_sec / 60) + ' 分鐘沒更新' : '';
+  setText(src, (st.agentsError ? '更新失敗（顯示上一次讀到的）：' + st.agentsError + '・' : '') +
+    (a.source === 'fake' ? '假資料（等工單 2 的狀態檔），不自動更新；按左欄「重新整理」重讀' : '每 12 秒更新') + stale +
+    (a.launcher ? '' : '・開格後端未接（工單 1）'));
+  if (!list.length) { cells.appendChild(el('p', 'empty', '還沒有開任何 agent。按「＋開一格」。')); return; }
+  list.forEach(function (g) {
+    const att = S(g.attention);
+    const c = el('div', 'cell' + (att ? ' att att-' + att : ''));
+    c.dataset.cell = S(g.id); c.dataset.state = S(g.state); c.dataset.attention = att;
+    c.appendChild(put(el('div', 'chead'), el('span', 'sdot ag-' + (AGENT_STATE_LABEL[g.state] ? S(g.state) : 'unknown')),
+      el('span', '', AGENT_STATE_LABEL[g.state] || '不明'), el('span', 'cname', S(g.bot_name) || S(g.bot)),
+      el('span', 'hint', S(g.engine_label) || S(g.engine))));
+    if (g.title) c.appendChild(el('div', 'ctitle', S(g.title)));
+    if (att) c.appendChild(el('span', 'attn attn-' + att, ATTN_LABEL[att] || att));
+    if (g.last_line) c.appendChild(el('div', 'cline', S(g.last_line)));
+    c.appendChild(el('div', 'hint', (S(g.model) ? S(g.model) + '・' : '') + (hhmm(g.updated_at) || '')));
+    if (g.log_path) c.appendChild(btn('看輸出', 'small ghost', function () { openPeek(g.log_path); }));
+    cells.appendChild(c);
+  });
+}
+
+function openLaunch() {
+  const engines = st.agents && Array.isArray(st.agents.engines) && st.agents.engines.length ? st.agents.engines :
+    Object.keys(LAUNCH_ENGINE_LABEL).map(function (k) { return { engine: k, label: LAUNCH_ENGINE_LABEL[k], available: true }; });
+  let engSel, botSel, cwd, startBox, prompt;
+  return modal({
+    title: '開一格 agent', ok: '開格',
+    build: function (ctx) {
+      engSel = el('select'); engSel.id = 'launchEngine';
+      engines.forEach(function (e) {
+        const why = S(e.why);
+        const o = el('option', '', S(e.label) + (e.available === false ? '（' + (why.indexOf('providers.toml') >= 0 ? '本地模型端點未設定' :
+          (why.indexOf('還沒支援') >= 0 ? '開格後端未支援' : '找不到執行檔')) + '）' : ''));
+        if (why) o.title = why;
+        o.value = S(e.engine); o.disabled = e.available === false; engSel.appendChild(o);
+      });
+      const firstOk = engines.filter(function (e) { return e.available !== false; })[0];
+      if (firstOk) engSel.value = S(firstOk.engine);
+      botSel = el('select'); botSel.id = 'launchBot';
+      st.bots.forEach(function (b) { const o = el('option', '', botName(b) + '（' + S(b.id) + '）'); o.value = S(b.id); botSel.appendChild(o); });
+      cwd = el('input', 'txt'); cwd.id = 'launchCwd'; cwd.setAttribute('placeholder', '工作目錄（選填，絕對路徑；不填＝該 bot 的上傳區）');
+      startBox = el('input'); startBox.type = 'checkbox'; startBox.id = 'launchStart'; startBox.checked = true;
+      prompt = el('textarea'); prompt.id = 'launchPrompt'; prompt.rows = 4; prompt.setAttribute('maxlength', '20000');
+      prompt.setAttribute('placeholder', '要這一格做什麼（必填）');
+      ctx.focus = prompt;
+      return [el('label', '', '引擎'), engSel, el('label', '', 'bot 身分（決定型號）'), botSel, el('label', '', '任務（必填）'), prompt,
+        el('label', '', '工作目錄'), cwd,
+        put(el('label', 'pickrow'), startBox, '開好就在本機背景執行（不勾＝只登記）'),
+        el('p', 'hint', '在背景無視窗執行一輪（Claude -p／Codex exec／agy 經 g1 切換器／本地模型經 LLM_Router），輸出寫進該工單的 agent.log；上方格子顯示工作中／完成／失敗，按「看輸出」看最新內容。')];
+    },
+    submit: async function () {
+      if (!botSel.value) return '先選一個 bot 身分';
+      if (!prompt.value.trim()) return '請寫這一格要做什麼';
+      const body = { engine: engSel.value, bot: botSel.value, prompt: prompt.value.trim(), start: !!startBox.checked };
+      if (cwd.value.trim()) body.cwd = cwd.value.trim();
+      let r = null;
+      try {
+        r = await boardApi('agent-launch', body);
+      } catch (e) {
+        if (notWired(e)) return '8791 還沒接上看板動詞（agent-launch），這格沒有開。';
+        if (e instanceof ApiError && e.code === 'LAUNCHER_PENDING') return e.message;
+        return errText(e);
+      }
+      const ag = r || {};
+      toast(ag.started ? '已開格並在背景執行：' + S(ag.task_id) + '（程序 ' + S(ag.runner_pid) + '）' :
+        '已登記 ' + S(ag.task_id) + '，沒有啟動' + (ag.start_held ? '（' + S(ag.start_held) + '）' : ''));
+      loadAgents();
+      return null;
+    }
+  });
+}
+
+// ==== SECTION: INIT ====
+async function init() {
+  hideBanner();
+  try {
+    await fetchToken();
+  } catch (e) {
+    st.botsError = errText(e); renderBots(); onApiError(e, init);
+    if (!(e instanceof ApiError && e.kind === 'network')) showBanner(errText(e), init);
+    return;
+  }
+  await Promise.all([loadBots(), loadPairs()]);
+  renderCenter(); renderCfg();
+  loadAgents();
+  route();
+}
+
+document.querySelectorAll('#tabs button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    if (b.dataset.tab === 'runs') { navigate('#runs'); return; }
+    if (b.dataset.tab === 'mon') { navigate('#mon'); return; }
+    setTab(b.dataset.tab); clearRunHash();
+  });
+});
+$('navRuns').addEventListener('click', function () { navigate('#runs'); });
+$('navMon').addEventListener('click', function () { navigate('#mon'); });
+$('dockToggle').addEventListener('click', function () {
+  st.dockOpen = !st.dockOpen;
+  $('dockToggle').setAttribute('aria-expanded', st.dockOpen ? 'true' : 'false');
+  $('dockCells').hidden = !st.dockOpen;
+  updateAgentPolling();
+});
+$('btnLaunch').addEventListener('click', function () { openLaunch(); });
+$('navBench').addEventListener('click', function () { setTab('bots'); clearRunHash(); });
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', function () { route(); });
+  window.addEventListener('resize', function () { drawAllLinks(); });
+}
+$('btnCreate').addEventListener('click', openCreate);
+$('btnReload').addEventListener('click', function () { loadBots(); loadPairs(); loadAgents(); });
+$('taskInput').addEventListener('input', refreshCount);
+$('btnSend').addEventListener('click', function () {
+  const b = st.sel ? findBot(st.sel) : null;
+  if (!b) return;
+  const text = $('taskInput').value;
+  const att = st.att && st.att.bot === b.id ? st.att : null;
+  if (att && (att.busy() || att.failed())) { setAssignMsg('warn', '附件還沒傳完或有失敗，請等上傳完成、重試或移除後再送出。'); return; }
+  confirmAndAssign(b, text, att ? { attach: att.paths(), attachNames: att.names() } : {}).then(function (ok) {
+    if (ok) { $('taskInput').value = ''; if (att) att.reset(); refreshCount(); }
+  });
+});
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') {
+    if (st.mode === 'tasks' && st.sel && st.tasks.some(isActive)) { updatePolling(); pollTick(); }
+    if (st.mode === 'pair' && pairIsOpen()) { updatePairPolling(); pairTick(); }
+    if ($('main').dataset.tab === 'runs') { updateRunsPolling(); runsTick(); }
+    if ($('main').dataset.tab === 'mon') { updateMonPolling(); monTick(); }
+    if (!onBoardTabs() && st.dockOpen && st.agents) loadAgents(); else updateAgentPolling();
+  } else { stopPolling(); stopRunsPolling(); stopMonPolling(); stopAgentPolling(); }
+});
+refreshCount();
+init();
+})();
+</script>
+</body>
+</html>

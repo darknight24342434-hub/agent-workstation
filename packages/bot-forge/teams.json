@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updated": "2026-10-15",
+  "source": "Example roster: every task family gets one PM plus 2-3 cooperating bots.",
+  "note": "一個 bot 可以同時在多隊。pm 接需求、拆工作、整合交付；members 是固定班底；optional 依題目加入；shared_qa 是跨隊共用的驗收與查證，不算隊員。",
+  "chief": "chief",
+  "shared_qa": ["auditor", "scout"],
+  "teams": [
+    {"id": "video", "name": "影音剪輯隊", "leader_title": "導演", "pm": "editor", "members": ["footage", "subtitle", "highlight", "music", "color", "aetemplate"], "optional": ["voice"], "scope": "影片剪輯、短影音、精華版、配樂、調色、片頭片尾"},
+    {"id": "writing", "name": "文章寫作隊", "leader_title": "總編", "pm": "chiefeditor", "members": ["planner", "penman", "wenku"], "optional": ["shikigami", "imagegen"], "scope": "文章、專欄、故事與譯稿"},
+    {"id": "tender", "name": "標案投標隊", "pm": "bidpm", "members": ["tender", "proposal"], "optional": ["writer", "analyst"], "scope": "標案搜尋、評估與服務建議書"},
+    {"id": "client", "name": "客戶網站隊", "pm": "clientpm", "members": ["webdev", "imagegen"], "optional": ["penman"], "scope": "客戶網站與品牌素材"},
+    {"id": "research", "name": "研究情報隊", "pm": "researchlead", "members": ["intel", "analyst", "writer"], "optional": ["scout"], "scope": "每日情報、產業研究、研究報告"},
+    {"id": "marketing", "name": "社群行銷隊", "pm": "marketingpm", "members": ["social", "imagegen", "aetemplate"], "optional": ["penman"], "scope": "社群貼文、圖片、短影音發文包"},
+    {"id": "minsu", "name": "民宿營運隊", "pm": "minsupm", "members": ["minsu", "social"], "optional": ["imagegen"], "scope": "訊息回覆、公告與活動宣傳"},
+    {"id": "ops", "name": "系統維運隊", "pm": "opslead", "members": ["ops", "archivist"], "optional": [], "scope": "主機健康巡檢與資料夾盤點"}
+  ]
+}

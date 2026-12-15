@@ -1,0 +1,15 @@
+{
+ "_note": "假資料（WO3 介面用，舊格式）：只有在找不到工單 2 的 Records\\Reports\\BotForge\\monitor\\quota.json 時才用；頁面會標「假資料」。",
+ "generated_at": "2026-10-19T12:00:00+08:00",
+ "thresholds": {"warn_left": 20, "bad_left": 10},
+ "engines": [
+  {"engine": "claude", "label": "Claude", "source": "statusline rate_limits", "updated_at": "2026-10-19T11:59:00+08:00",
+   "windows": [{"name": "5h", "used_pct": 93, "resets_at": "2026-10-19T14:00:00+08:00"}, {"name": "7d", "used_pct": 41, "resets_at": "2026-10-23T09:00:00+08:00"}]},
+  {"engine": "codex", "label": "Codex", "source": "rollout rate_limits", "updated_at": "2026-10-19T11:58:00+08:00",
+   "windows": [{"name": "5h", "used_pct": 35, "resets_at": "2026-10-19T15:20:00+08:00"}, {"name": "7d", "used_pct": 84, "resets_at": "2026-10-21T08:00:00+08:00"}]},
+  {"engine": "agy", "label": "Gemini（agy）", "source": "自己計數",
+   "accounts": [{"id": "g1", "calls_today": 37, "logged_in": true, "models": ["gemini-4-argon"]}, {"id": "g2", "calls_today": 12, "logged_in": true}, {"id": "g3", "calls_today": 0, "logged_in": false}, {"id": "g4", "calls_today": 5, "logged_in": true}]},
+  {"engine": "minimax", "label": "MiniMax", "status": "unknown", "note": "查無：廠商沒有額度介面"},
+  {"engine": "pcs_local", "label": "本地模型", "health": "ok", "queue": 1, "gpu": {"name": "RTX 5090", "util_pct": 62, "mem_used_mb": 21504, "mem_total_mb": 32768}}
+ ]
+}

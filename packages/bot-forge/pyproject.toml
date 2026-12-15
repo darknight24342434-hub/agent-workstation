@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bot-forge"
+version = "0.1.0"
+description = "A multi-engine agent orchestration engine with a live web board"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "BotForge Contributors" }]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools]
+py-modules = [
+  "agents", "chief", "cronlite", "desktop_action", "fence", "forge",
+  "forge_json", "fusion_client", "protected_compare", "protocol",
+  "roundtable", "routine_runner", "rt_runtime", "run_text", "runner_config",
+  "settings", "stateops", "statestore", "teamrun", "toolpath"
+]
+packages = ["talkbox"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "web/tests"]
+addopts = "-ra"

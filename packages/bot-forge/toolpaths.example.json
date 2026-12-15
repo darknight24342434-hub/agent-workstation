@@ -1,0 +1,9 @@
+{
+  "tools": {
+    "python": {
+      "preferred": "",
+      "search": [],
+      "pick": "first"
+    }
+  }
+}

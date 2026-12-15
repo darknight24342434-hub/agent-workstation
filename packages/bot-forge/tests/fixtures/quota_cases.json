@@ -1,0 +1,425 @@
+[
+  {
+    "name": "member_False",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": false
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "member_True",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "chief_False",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": false
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "chief_True",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": true,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": true
+  },
+  {
+    "name": "missing",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "broken",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings_raw": "{broken",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "null",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings_raw": "null",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "array",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings_raw": "[]",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "string_true",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": "true"
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "configured_switch",
+    "seat": "chief",
+    "percent": 70,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": true,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      },
+      "quota": {
+        "switch_at_percent": 70,
+        "max_age_hours": 2
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": true
+  },
+  {
+    "name": "configured_below",
+    "seat": null,
+    "percent": 98,
+    "age_seconds": 0,
+    "level": "ok",
+    "fable_allowed": false,
+    "settings": {
+      "quota": {
+        "switch_at_percent": 99
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "configured_age",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 3601,
+    "level": "unknown",
+    "fable_allowed": false,
+    "settings": {
+      "quota": {
+        "max_age_hours": 1
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "configured_age_24",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 25200,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "quota": {
+        "max_age_hours": 24
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "invalid_thresholds",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": 1
+      },
+      "quota": {
+        "switch_at_percent": true,
+        "max_age_hours": 0
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "exhausted_chief",
+    "seat": "chief",
+    "percent": 100,
+    "age_seconds": 0,
+    "level": "exhausted",
+    "fable_allowed": true,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": true
+  },
+  {
+    "name": "boundary_age",
+    "seat": null,
+    "percent": 95,
+    "age_seconds": 3600,
+    "level": "near",
+    "fable_allowed": false,
+    "settings": {
+      "quota": {
+        "max_age_hours": 1
+      }
+    },
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat_allowed": false
+  },
+  {
+    "name": "claude-cloud_claude-fable-5-1",
+    "executor": "claude-cloud",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    }
+  },
+  {
+    "name": "codex_claude-fable-5-1",
+    "executor": "codex",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    }
+  },
+  {
+    "name": "claude_other-fable-model",
+    "executor": "claude",
+    "model": "other-fable-model",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    }
+  },
+  {
+    "name": "claude_claude-fable-5-1-preview",
+    "executor": "claude",
+    "model": "claude-fable-5-1-preview",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    }
+  },
+  {
+    "name": "claude_CLAUDE-FABLE-5-1",
+    "executor": "claude",
+    "model": "CLAUDE-FABLE-5-1",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": false,
+    "settings": {
+      "chief": {
+        "allow_fable": true
+      }
+    }
+  },
+  {
+    "name": "invalid_json_NaN",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "ok",
+    "seat_allowed": false,
+    "fable_allowed": false,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":70},\"extra\":NaN}"
+  },
+  {
+    "name": "invalid_json_Infinity",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "ok",
+    "seat_allowed": false,
+    "fable_allowed": false,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":70},\"extra\":Infinity}"
+  },
+  {
+    "name": "invalid_json_-Infinity",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "ok",
+    "seat_allowed": false,
+    "fable_allowed": false,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":70},\"extra\":-Infinity}"
+  },
+  {
+    "name": "noninteger_switch_70.0",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "ok",
+    "seat_allowed": true,
+    "fable_allowed": true,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":70.0}}"
+  },
+  {
+    "name": "noninteger_switch_7e1",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "ok",
+    "seat_allowed": true,
+    "fable_allowed": true,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":7e1}}"
+  },
+  {
+    "name": "noninteger_age_1.0",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 3601,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": true,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"max_age_hours\":1.0}}"
+  },
+  {
+    "name": "noninteger_age_1e0",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 95,
+    "age_seconds": 3601,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": true,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"max_age_hours\":1e0}}"
+  },
+  {
+    "name": "quoted_numeric_and_escaped_quote",
+    "executor": "claude",
+    "model": "claude-fable-5-1",
+    "seat": "chief",
+    "percent": 75,
+    "age_seconds": 0,
+    "level": "near",
+    "seat_allowed": true,
+    "fable_allowed": true,
+    "settings_raw": "{\"chief\":{\"allow_fable\":true},\"quota\":{\"switch_at_percent\":70},\"extra\":\"a\\\" 70.0 1e0\"}"
+  }
+]

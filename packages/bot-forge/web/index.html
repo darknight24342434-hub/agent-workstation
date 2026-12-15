@@ -1,0 +1,1766 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MMAbot</title>
+<style>
+:root{
+  --bg:#f4f4f1; --panel:#ffffff; --panel2:#f0f1ee; --ink:#1d2024; --muted:#5a626b; --line:#d6d9d4;
+  --accent:#2c5f8f; --accent-ink:#fff; --ok:#1c7541; --ok-bg:#e3f2e8; --warn:#8a5a00; --warn-bg:#fbf0d4;
+  --bad:#b0231b; --bad-bg:#fbe4e1; --you:#e7eef6; --focus:#1a62d6;
+  --font:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Noto Sans TC",monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#16181b; --panel:#1e2125; --panel2:#262a2f; --ink:#e7e9ec; --muted:#a2aab4; --line:#3a4047;
+  --accent:#6aa5dc; --accent-ink:#0d1722; --ok:#62c98a; --ok-bg:#183326; --warn:#e0b24e; --warn-bg:#3a2f12;
+  --bad:#ff8a80; --bad-bg:#40201d; --you:#23323f; --focus:#7db3ff;}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--font);display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr)}
+.left{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand h1{font-size:18px;margin:0}
+.brand .sp{flex:1}
+.link{border:0;background:none;color:var(--accent);text-decoration:underline;font-size:12px;padding:0}
+.qbar{flex:none;display:flex;align-items:center;gap:10px;padding:4px 12px;background:var(--panel);border-top:1px solid var(--line);font-size:12px;min-height:28px;overflow-x:auto;white-space:nowrap}
+.qbar>b{font-size:12px;color:var(--muted);font-weight:700}
+.qbar .quota{display:grid;grid-auto-flow:column;grid-template-rows:auto;grid-template-columns:none;grid-auto-columns:auto;gap:0 6px}
+.qbar .quota .m{width:64px}
+.qbar .quota>:nth-child(3n){margin-right:10px;padding-right:12px;border-right:1px solid var(--line)}
+.qbar .quota>:last-child{margin-right:0;padding-right:0;border-right:0}
+.sec h2{font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;font-weight:700}
+.quota{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;font-size:12px}
+.quota .m{height:6px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.quota .m i{display:block;height:100%;background:var(--ok)}
+.quota .m i.lv-warn{background:var(--warn)} .quota .m i.lv-bad{background:var(--bad)}
+.quota .lv-bad{color:var(--bad);font-weight:700} .quota .lv-warn{color:var(--warn);font-weight:700} .quota .lv-unknown{color:var(--muted)}
+.gl{display:flex;flex-direction:column;gap:6px}
+.g{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:7px 9px}
+.g:hover,.g[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.g .gb{flex:1;min-width:0}
+.g .gt{font-weight:700;font-size:13px}
+.g .gn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.d-run{background:var(--accent)} .d-ok{background:var(--ok)} .d-wait{background:var(--warn)} .d-bad{background:var(--bad)} .d-idle{background:var(--muted)}
+.t{border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:7px 9px;margin-bottom:6px}
+.t.sel{border-color:var(--accent)}
+.t .th{display:block;width:100%;text-align:left;border:0;background:none;padding:0}
+.t .tt{font-weight:700;font-size:13px;display:flex;gap:6px;align-items:center}
+.t .tt .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;border-radius:3px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.full{background:var(--ok)}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;white-space:nowrap}
+.b-approve{background:var(--bad-bg);color:var(--bad)} .b-attn{background:var(--warn-bg);color:var(--warn)} .b-done{background:var(--ok-bg);color:var(--ok)}
+.texp{margin-top:6px;border-top:1px dotted var(--line);padding-top:6px;font-size:12px}
+.texp p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:12px}
+.alert{border:2px solid var(--bad);background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:6px 9px;font-size:12px}
+.ops{color:var(--muted);font-size:12px}
+.fr{display:flex;gap:7px;align-items:flex-start;width:100%;text-align:left;border:0;border-left:2px solid transparent;background:none;padding:4px 6px;border-radius:7px;font-size:12px}
+.fr:hover,.fr[aria-pressed="true"]{background:var(--panel2);border-left-color:var(--accent)}
+.fr .dot{margin-top:5px}
+.fr .fb{flex:1;min-width:0}
+.fr .ft{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .fs{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frw{display:flex;align-items:flex-start;gap:2px}
+.frw .fr{flex:1;min-width:0}
+.applink{font-size:11px;color:var(--accent);white-space:nowrap;padding:5px 4px 0 0}
+.frkids{margin-left:14px;border-left:1px dotted var(--line);padding-left:4px}
+.pane.frame{border-style:dashed}
+.tl{border-bottom:1px dotted var(--line);padding:4px 0;font-size:12px}
+.tl .th2{color:var(--muted)}
+.tl div{overflow-wrap:anywhere;white-space:pre-wrap}
+.foot{margin-top:auto;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+.work{min-height:0;display:flex;flex-direction:column}
+.wbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px;flex-wrap:wrap}
+.wbar .sp{flex:1}
+.panes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(260px,1fr);gap:8px;padding:8px;overflow:auto}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:260px;min-width:0}
+.pane.focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pane.ceo{grid-column:1 / span 2;grid-row:span 2}
+.pane.max{position:fixed;inset:20px 20px 20px 350px;z-index:5}
+.ph{display:flex;align-items:center;gap:7px;padding:6px 9px;border-bottom:1px solid var(--line);background:var(--panel2);border-radius:10px 10px 0 0;font-size:13px}
+.ph .nm{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph button{border:0;background:none;color:var(--muted);font-size:13px;padding:0 3px}
+.pb{flex:1;min-height:0;overflow:auto;padding:8px 10px;font-size:13px}
+.pb .pt{overflow-wrap:anywhere}
+.pb .last{font-family:var(--mono);font-size:12px;background:var(--panel2);border-radius:7px;padding:5px 7px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pb .log{font-family:var(--mono);font-size:12px;white-space:pre-wrap;margin-top:6px;border-top:1px dotted var(--line);padding-top:6px;overflow-wrap:anywhere}
+.more{grid-column:1 / -1;text-align:center;font-size:12px;color:var(--muted);padding:6px}
+.chat .m{max-width:86%;margin:0 0 10px;padding:7px 11px;border-radius:12px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere}
+.chat .m.me{margin-left:auto;background:var(--you)}
+.chat .m.ask{border:2px solid var(--bad);background:var(--bad-bg)}
+.chat .m.err{border:1px solid var(--bad);color:var(--bad)}
+.chat .m.card{border:1px solid var(--accent);background:var(--panel)}
+.chat .m.warn{border:1px solid var(--warn)}
+.chat .m.done{border:1px solid var(--ok)}
+.chat .act{font-size:12px;color:var(--muted);margin:-4px 0 8px 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat .act.bad{color:var(--bad)}
+.chat .sys.bad{color:var(--bad)}
+.chat .sys.think{color:var(--accent);font-weight:700}
+.chat .m .who{font-size:11px;color:var(--muted);font-weight:700;display:flex;gap:5px;align-items:center;margin-bottom:2px}
+.chat .m .acts{display:flex;gap:8px;margin-top:6px}
+.chat .m .acts button{border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:8px;padding:1px 10px;font-size:12px}
+.chat .m .acts button.pri{background:var(--accent);color:var(--accent-ink)}
+.chat .sys{text-align:center;font-size:11px;color:var(--muted);margin:6px 0 10px}
+.ci{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.ci textarea{flex:1;min-height:38px;max-height:120px;resize:vertical;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:6px 9px}
+.ci button{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 14px;font-weight:700}
+.ci button:disabled{opacity:.5;cursor:default}
+.ico{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;width:22px;height:22px}
+.ico.big{width:34px;height:34px}
+.ico svg{width:62%;height:62%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.over{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;padding:30px}
+.over .box{background:var(--panel);border-radius:12px;max-width:1100px;margin:0 auto;max-height:100%;overflow:auto;padding:14px 18px}
+.over .bh{display:flex;align-items:center;gap:10px}
+.over .bh h2{margin:0;flex:1;font-size:17px}
+.over table{width:100%;border-collapse:collapse;font-size:13px}
+.over td,.over th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.over th{color:var(--muted)}
+.over h3{font-size:14px;margin:14px 0 6px}
+pre,.pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.5 var(--mono);margin:4px 0}
+.ev{border-bottom:1px dotted var(--line);padding:5px 0}
+.ev .eh{font-size:12px;color:var(--muted)}
+.ev .eh b{color:var(--ink)}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chiprow button{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:2px 9px;font-size:12px}
+.chiprow button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;min-height:420px;margin-top:10px}
+.set nav{border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
+.set nav button{text-align:left;border:0;background:none;padding:6px 8px;border-radius:7px;font-size:13px}
+.set nav button[aria-pressed="true"]{background:var(--you);color:var(--accent);font-weight:700}
+.set .sp{padding:0 4px 0 16px}
+.set .lead{font-size:12px;color:var(--muted);margin:0 0 10px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.opt small{display:block;color:var(--muted);font-size:12px}
+.opt .v{overflow-wrap:anywhere}
+.sk{display:grid;grid-template-columns:minmax(0,1.4fr) 50px minmax(0,2fr);gap:6px;align-items:center;padding:4px 0;border-bottom:1px dotted var(--line);font-size:12px}
+.sk .ok{color:var(--ok);font-weight:700} .sk .no{color:var(--bad);font-weight:700}
+.ro{font-size:11px;color:var(--warn);font-weight:700}
+.logi{font-size:12px;display:flex;flex-direction:column;gap:2px}
+.logibad{color:var(--bad) !important;font-weight:700}
+.logi button.link{text-align:left;font-size:12px}
+/* 後勤巡檢明細：短欄（群、項目、狀態、結果／路徑、時間、延遲）不折行，只讓「說明」欄折 */
+.over table.logit th,.over table.logit td{white-space:nowrap;overflow-wrap:normal}
+.over table.logit th:nth-child(5),.over table.logit td:nth-child(5){white-space:normal;overflow-wrap:anywhere;min-width:16em}
+.ed input,.ed select{border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:3px 7px;max-width:100%}
+.ed input[type="checkbox"]{width:auto}
+.ed .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.savebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.savebar button{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:3px 14px;font-weight:700}
+.savebar button:disabled{opacity:.5;cursor:default}
+.savebar .note{font-size:12px;color:var(--muted);white-space:pre-wrap}
+.savebar .note.bad{color:var(--bad);font-weight:700}
+.savebar .note.ok{color:var(--ok);font-weight:700}
+.paid{color:var(--bad);font-weight:700;font-size:12px}
+details.skt{border-bottom:1px dotted var(--line);padding:4px 0}
+details.skt summary{cursor:pointer;font-size:13px}
+.skl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 10px;font-size:12px;padding:4px 0 4px 14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:9px;z-index:20}
+[hidden]{display:none !important}
+.agent-entry{display:flex;align-items:center;flex-wrap:wrap;gap:7px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left}
+.agent-entry[aria-expanded="true"]{border-color:var(--accent);background:var(--you)}
+.agent-entry strong{flex:1;font-size:13px}
+.agent-counts{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.agent-board{position:fixed;left:330px;right:0;top:0;bottom:30px;z-index:7;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 30px #0002}
+.agent-board-head,.agent-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.agent-board-head h2{font-size:16px;margin:0;flex:1}.agent-tools input[type="search"]{flex:1;min-width:120px;border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--panel)}
+.agent-columns{display:flex;gap:12px;overflow:auto;flex:1;min-height:0;padding:14px}
+.agent-column{flex:1;min-width:240px;display:flex;flex-direction:column;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.agent-column h3{margin:0;padding:10px 12px;font-size:13px;border-bottom:1px solid var(--line)}
+.agent-card-list{padding:9px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.agent-card{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.agent-card:hover{border-color:var(--accent)}.agent-card .ac-name{font-weight:700;font-size:13px}.agent-card .ac-task{font-size:12px;overflow-wrap:anywhere}.agent-card .ac-last{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-board-note{padding:6px 16px;font-size:12px;color:var(--muted)}
+@media(max-width:899.98px){.agent-board{left:0;bottom:0}.agent-columns{flex-direction:column}.agent-column{flex:none;min-height:150px;max-height:55vh}}
+@media (max-width:899.98px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .left{border-right:0;border-bottom:1px solid var(--line)}
+  .panes{grid-template-columns:minmax(0,1fr)}
+  .pane.ceo{grid-column:auto;grid-row:auto}
+  .pane.max{inset:10px}
+  body{overflow:auto} .app{overflow:visible}
+  .set{grid-template-columns:minmax(0,1fr)} .set nav{border-right:0;flex-direction:row;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="left" aria-label="左欄">
+    <div class="brand"><h1>MMAbot</h1><span class="sp"></span><span class="hint" id="clock"></span></div>
+    <button type="button" class="agent-entry" id="openAgentBoard" aria-expanded="false" aria-controls="agentBoard"><strong>▦ 智能體儀表板</strong><span class="agent-counts" id="agentCounts">讀取中…</span></button>
+    <div class="alert" role="alert" id="opsAlert" hidden></div>
+    <div class="sec"><h2>七個大群（點一下，相關的格會排到前面）</h2><div class="gl" id="groups"><span class="hint">讀取中…</span></div></div>
+    <div class="sec"><h2>Claude 框（派工框與它開的框；點一下在中間展開）</h2><div id="frames"><span class="hint">讀取中…</span></div></div>
+    <div class="sec"><h2>任務（點一下展開）</h2><div id="tasks"><span class="hint">讀取中…</span></div></div>
+    <div class="logi" id="logi" hidden></div>
+    <div class="foot"><button type="button" class="link" id="openSet" title="設定">⚙ 設定</button><button type="button" class="link" id="openEng">工程區（給 agent／驗收看，平常不用開）</button></div>
+  </aside>
+  <section class="work" aria-label="工作區">
+    <div class="wbar"><b>工作區</b><span class="hint">一格一個 agent，可並排、可最大化。第一格固定是主 CEO，你在這裡講話；其他格只看。</span><span class="sp"></span><span class="badge b-approve" id="bApprove" hidden></span><span class="badge b-attn" id="bAttn" hidden></span></div>
+    <div class="panes" id="panes">
+      <div class="pane ceo" id="ceoPane" data-team="chief">
+        <div class="ph"><span id="ceoIcon"></span><span class="dot d-ok" id="ceoDot"></span><span class="nm" id="ceoName">主 CEO・Claude Opus 5.5</span><span class="badge b-approve" id="ceoBadge" hidden></span><button type="button" id="ceoMax" title="最大化">⤢</button></div>
+        <div class="pb chat" id="chatLog"></div>
+        <div class="ci rt-controls"><label><span id="chatModeLabel"></span> <select id="chatMode"><option value="roundtable"></option><option value="direct"></option></select></label><label id="lineupWrap"><span id="chatLineupLabel"></span> <select id="chatLineup"><option value="深度"></option></select></label><span id="lineupNote" class="hint"></span></div>
+        <div class="ci"><textarea id="chatIn" aria-label="對主 CEO 說" placeholder="對主 CEO 說…（例：做一個 10 月民宿活動公告；Ctrl＋Enter 送出）"></textarea><button type="button" id="chatSend">送出</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<section class="agent-board" id="agentBoard" aria-label="智能體儀表板" hidden>
+  <div class="agent-board-head"><h2>智能體儀表板</h2><span class="hint" id="agentTotal"></span><button type="button" class="link" id="agentRefresh">重新整理</button><button type="button" class="link" id="closeAgentBoard">關閉儀表板</button></div>
+  <div class="agent-tools"><input type="search" id="agentSearch" aria-label="搜尋智能體或任務" placeholder="搜尋智能體、任務或模型…"><label><input type="checkbox" id="agentShowIdle"> 顯示閒置／不明</label></div>
+  <div class="agent-board-note" id="agentBoardNote" role="status"></div>
+  <div class="agent-columns" id="agentColumns"></div>
+</section>
+<footer class="qbar" aria-label="各模型額度"><b title="每 15 秒更新">額度</b><div class="quota" id="quota"><span class="hint">讀取中…</span></div><span class="hint" id="quotaNote"></span></footer>
+<div class="over" id="eng" hidden><div class="box">
+  <div class="bh"><h2>工程區（給 agent／驗收看）</h2><button type="button" class="link" id="engClose">關閉</button></div>
+  <p class="hint">放原本混在主頁、Operator不必看的東西：給 agent 的完整指令、品管報告與收據、互驗逐字稿、嘗試紀錄、驗收檔、後勤巡檢。先選任務。</p>
+  <div class="chiprow" id="engRuns"></div>
+  <div id="engBody"></div>
+</div></div>
+<div class="over" id="set" hidden><div class="box">
+  <div class="bh"><h2>⚙ 設定</h2><span class="ro" id="setMode">讀取中…</span><button type="button" class="link" id="setClose">關閉</button></div>
+  <div class="set"><nav aria-label="設定分類" id="setNav"></nav><div class="sp" id="setBody"></div></div>
+</div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+// MyBots 介面改版階段 1（2026-10-20 Operator定案）：左欄（額度→七個大群→任務）＋中間格（第一格主 CEO 對話、其餘 agent 格）。
+// 看板只看：除了主 CEO 對話格的輸入框，沒有派工按鈕或表單。所有 API 文字只經 setText／el 進畫面（textContent）。
+
+// ==== SECTION: CONSTANTS ====
+const VERBS = ['bots', 'pair', 'chief-say', 'chief-log', 'settings-set'];
+const WRITE_VERBS = ['chief-say', 'settings-set']; // 2-F：⚙ 設定頁的「儲存」
+const BOARD_VERBS = ['thread', 'monitor', 'agents', 'quota', 'peek', 'settings', 'frames', 'frame-dispatch'];
+const BOARD_POLL_MS = 15000;
+const AGENT_POLL_MS = 12000;
+const THREAD_EVERY = 4; // 進行中的任務每 4 輪（約 1 分鐘）重讀一次精簡串
+const TASKS_MAX = 20; // 左欄任務清單：進行中＋暫停全列，其餘依新到舊補到 20 張
+const RECENT_MS = 24 * 3600 * 1000; // 中間只放正在跑、或近 24 小時有事件且跟左欄任務有關的格（派工框 10-20）
+const SAY_MAX = 4000; // chief-say 的 text 上限（後端 D SPEC §3.1）
+const CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const BAD_CHAR_RE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029]/;
+const SVG_NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+// 群主 icon 與顏色先放前端（之後 teams.json 加 icon、color 兩欄）；系統維運不列大群（Operator 10-20：後勤包含在每個任務）
+const ICONS = {
+  chief: ['#7a4fc4', 'M3 8l4 4 5-7 5 7 4-4-2 11H5z'],
+  video: ['#c0392b', 'M4 10h16v10H4z M4 10l1-5 15 0-1 5 M8 5l2 5 M13 5l2 5'],
+  writing: ['#1f8a70', 'M4 20l4-1 11-11-3-3L5 16z M14 6l3 3'],
+  tender: ['#8a6d1f', 'M6 3h9l4 4v14H6z M9 13l2 2 4-4'],
+  client: ['#2d7dd2', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18'],
+  research: ['#5b6bd6', 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M15 15l5 5'],
+  marketing: ['#d35400', 'M3 10v4l11 5V5z M14 9h3a3 3 0 0 1 0 6h-3 M6 15l1 5'],
+  minsu: ['#16a085', 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6'],
+  ops: ['#5d6d7e', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3'],
+  other: ['#6b7280', 'M5 5h14v14H5z']
+};
+const HIDDEN_TEAMS = ['ops'];
+const LEAD_ALIAS = { video: '導演' }; // Operator 10-20：影音剪輯隊群主改叫「導演」（icon 場記板）
+const STATE_DOT = { working: 'd-run', blocked: 'd-bad', waiting: 'd-wait', done: 'd-ok', unknown: 'd-idle' };
+const STATE_WORD = { working: '工作中', blocked: '卡住', waiting: '等回覆', done: '完成', unknown: '不明' };
+const ASK_ATTN = ['approval', 'input']; // 「等下一個指示」不算要Operator批准
+const WARN_ATTN = ['failure', 'stale', 'interruption'];
+const ATTN_WORD = { guidance: '等下一個指示', input: '等你輸入', approval: '等待您的批准', failure: '需注意：失敗', interruption: '需注意：被中斷', stale: '需注意：太久沒動' };
+const CANCEL_TEXT = Object.freeze({ status: '已取消', reason: '取消理由', ignored: '已送出的工單繼續執行，結果不再採用' });
+const RUN_STATUS = { running: '進行中', paused: '暫停', done: '完成', failed: '失敗', error: '失敗', cancelled: CANCEL_TEXT.status };
+const LEVEL_WORD = { ok: '可用', warn: '偏低', bad: '低於門檻', unknown: '查無' };
+const FRAME_ACTION = { message: '交代', start: '開新框', report: '回報' };
+const FABLE_WARN = '會花點數；只開放主 CEO 席';
+const OPS_NOTE = '後勤：機器／NAS／總控台巡檢要等階段 2 接上（目前查無）';
+const SET_PAGES = [['s1', '① 專案與落點'], ['s2', '② 模型與引擎'], ['s3', '③ 技能'], ['s4', '④ 群與群主'], ['s5', '⑤ 派工規則'],
+  ['s6', '⑥ 機器與遠端'], ['s7', '⑦ 通知'], ['s8', '⑧ 外觀'], ['s9', '⑨ 工程區']];
+
+const $ = function (id) { return document.getElementById(id); };
+const st = {
+  bots: null, teams: [], chief: 'chief', botTeam: {}, quota: null, mon: null, agents: null,
+  focusCell: null, agentError: null,
+  threads: {}, engThreads: {}, threadAge: {}, openTask: null, focusTeam: null, focusRun: null, maxPane: null, logOpen: {}, logs: {},
+  tick: 0, boardTimer: null, agentTimer: null, settings: null, setPage: 's2', engRun: null, chat: [], sending: false,
+  chatSeq: 0, chatIds: {}, chatPinned: true, chatBusy: false, chatAgain: false, sayNoteBad: false, chatInfo: null, chatErr: null, chatUnwired: false, sayRetry: null, sayRetryText: '', sayNote: null, chatTimer: null, setDraft: {}, setNote: {}, setPending: {}, setSaving: null, pairs: {}, ceoModel: 'Claude Opus 5.5', frames: null, fdisp: null, openFrames: [], frameLogs: {}
+};
+
+// ==== SECTION: TOKEN_API ====
+let token = '';
+let tokenPromise = null;
+
+class ApiError extends Error {
+  constructor(kind, status, code, message, data) {
+    super(message);
+    this.kind = kind; this.status = status; this.code = code; this.data = data || null;
+  }
+}
+
+async function fetchToken() {
+  if (!tokenPromise) {
+    tokenPromise = (async function () {
+      let res;
+      try { res = await fetch('/agent/api/session', { cache: 'no-store', credentials: 'same-origin' }); } catch (e) {
+        throw new ApiError('network', 0, 'NETWORK', '連不上總控台');
+      }
+      if (!res.ok) throw new ApiError('http', res.status, 'SESSION_FAILED', '取得工作階段失敗（HTTP ' + res.status + '）');
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!data || typeof data.token !== 'string' || !data.token.trim()) throw new ApiError('http', res.status, 'SESSION_FAILED', '工作階段回應格式不對');
+      token = data.token;
+      return true;
+    })().finally(function () { tokenPromise = null; });
+  }
+  return tokenPromise;
+}
+
+async function sendOnce(verb, payload) {
+  let res;
+  try {
+    res = await fetch('/bots/api/' + verb, {
+      method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Agent-Loop-Token': token },
+      body: JSON.stringify(payload || {})
+    });
+  } catch (e) {
+    throw new ApiError('network', 0, 'NETWORK', '連不上總控台');
+  }
+  let data = null;
+  try { data = await res.clone().json(); } catch (e) { data = null; }
+  return { res: res, data: data };
+}
+
+function tokenRejected(r) {
+  return r.res.status === 403 && r.data && typeof r.data === 'object' &&
+    String(r.data.error || r.data.message || '').indexOf('agent loop token required') >= 0;
+}
+
+function finishResult(r) {
+  const data = r.data, status = r.res.status;
+  if (r.res.ok && data && data.ok === true) return data;
+  if (data && typeof data === 'object' && data.ok === false) throw new ApiError('api', status, String(data.code || 'ERROR'), String(data.message || ''), data);
+  if (status === 504) throw new ApiError('http', 504, 'TIMEOUT', '8791 回覆逾時', null);
+  throw new ApiError('http', status, 'HTTP_' + status, '伺服器回應異常（HTTP ' + status + '）', null);
+}
+
+// 讀取遇到令牌被拒：重取令牌後重試一次。寫入（assign）不自動重送。
+async function api(verb, payload) {
+  if (VERBS.indexOf(verb) < 0 && BOARD_VERBS.indexOf(verb) < 0) throw new Error('不在白名單的動詞');
+  const isWrite = WRITE_VERBS.indexOf(verb) >= 0;
+  if (!token) await fetchToken();
+  let r = await sendOnce(verb, payload);
+  if (tokenRejected(r)) {
+    await fetchToken();
+    if (isWrite) throw new ApiError('token', 403, 'TOKEN_REFRESHED', '工作階段令牌已更新，這次沒有送出，請再送一次');
+    r = await sendOnce(verb, payload);
+  }
+  return finishResult(r);
+}
+
+function notWired(e) { return e instanceof ApiError && e.code === 'BAD_VERB'; }
+function errText(e) { return e instanceof ApiError ? (e.message || e.code) : String(e && e.message || e); }
+
+// ==== SECTION: TEXT_OUT ====
+function S(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v.replace(CTRL_RE, '\uFFFD');
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try { return JSON.stringify(v).replace(CTRL_RE, '\uFFFD'); } catch (e) { return ''; }
+}
+function maskSecrets(s) { return token && s.indexOf(token) >= 0 ? s.split(token).join('<已遮蔽>') : s; }
+function setText(node, v) { node.textContent = maskSecrets(S(v)); return node; }
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) setText(n, text);
+  return n;
+}
+function put(parent) {
+  for (let i = 1; i < arguments.length; i++) {
+    const c = arguments[i];
+    if (c === null || c === undefined || c === false) continue;
+    if (Array.isArray(c)) c.forEach(function (x) { if (x) parent.appendChild(x); });
+    else parent.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return parent;
+}
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+function btn(label, cls, onClick, title) {
+  const b = el('button', cls || '', label); b.type = 'button';
+  if (title) b.setAttribute('title', title);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function clip(s, n) { s = S(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+function firstLine(s) { const t = S(s).split('\n').filter(function (x) { return x.trim(); }); return t.length ? t[0].trim() : ''; }
+function hhmm(iso) { const m = /T(\d\d:\d\d)/.exec(S(iso)); return m ? m[1] : ''; }
+function mmdd(iso) { const m = /^\d{4}-(\d\d)-(\d\d)/.exec(S(iso)); return m ? Number(m[1]) + '/' + Number(m[2]) : ''; }
+let toastTimer = null;
+function toast(m) {
+  const t = $('toast'); setText(t, m); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
+}
+function icon(key, big) {
+  const d = ICONS[key] || ICONS.other, w = el('span', 'ico' + (big ? ' big' : ''));
+  w.style.background = d[0];
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  d[1].split(' M').forEach(function (seg, i) {
+    const p = document.createElementNS(SVG_NS, 'path'); p.setAttribute('d', (i ? 'M' : '') + seg); svg.appendChild(p);
+  });
+  w.appendChild(svg);
+  return w;
+}
+
+// ==== SECTION: QUOTA ====
+// 最底部狀態列：五引擎橫排，條＝最緊的那個窗剩多少；本地模型試寫台沒開標「未開」。
+function quotaRow(e) {
+  const wins = Array.isArray(e.windows) ? e.windows : [];
+  let left = null;
+  wins.forEach(function (w) { if (typeof w.left_pct === 'number' && (left === null || w.left_pct < left)) left = w.left_pct; });
+  const lv = e.level || 'unknown';
+  let mid, right;
+  if (left !== null) {
+    mid = el('span', 'm'); const i = el('i', 'lv-' + lv); i.style.width = Math.max(0, Math.min(100, 100 - left)) + '%'; mid.appendChild(i);
+    right = el('span', 'lv-' + lv, '剩 ' + Math.round(left) + '%');
+    mid.setAttribute('title', wins.map(function (w) { return S(w.label) + ' 剩 ' + S(w.left_pct) + '%'; }).join('；'));
+  } else if (Array.isArray(e.accounts) && e.accounts.length) {
+    mid = el('span', 'hint', e.accounts.map(function (a) { return S(a.id) + ' ' + (a.logged_in === false ? '未登入' : S(a.calls_today === null || a.calls_today === undefined ? '?' : a.calls_today) + ' 次'); }).join('・'));
+    right = el('span', 'lv-' + lv, LEVEL_WORD[lv] || lv);
+  } else if (e.engine === 'pcs_local') {
+    const down = e.local_up === false;
+    mid = el('span', 'hint', down ? '試寫台沒開' : (e.gpu && e.gpu.name ? S(e.gpu.name) : '本地模型'));
+    right = el('span', down ? 'lv-bad' : 'lv-' + lv, down ? '未開' : (LEVEL_WORD[lv] || lv));
+    if (down) mid.setAttribute('title', S(e.local_note));
+  } else {
+    mid = el('span', 'hint', e.note ? clip(e.note, 18) : '廠商無介面');
+    right = el('span', 'lv-' + lv, LEVEL_WORD[lv] || lv);
+  }
+  const name = el('span', '', { claude: 'Claude', codex: 'Codex', agy: 'Gemini', minimax: 'MiniMax', pcs_local: '本地模型' }[e.engine] || S(e.label || e.engine));
+  name.dataset.engine = S(e.engine); right.dataset.engine = S(e.engine);
+  return [name, mid, right];
+}
+function renderQuota() {
+  const box = clear($('quota')), q = st.quota;
+  if (!q) { put(box, el('span', 'hint', '讀取中…')); return; }
+  if (q.error) { put(box, el('span', 'hint', q.error)); return; }
+  (q.engines || []).forEach(function (e) { put(box, quotaRow(e)); });
+  setText($('quotaNote'), q.source === 'fake' ? '（假資料：工單 2 的額度檔還沒有）' : (q.stale_sec > 600 ? '額度檔 ' + Math.round(q.stale_sec / 60) + ' 分鐘沒更新' : ''));
+}
+
+// ==== SECTION: GROUPS ====
+function botName(id) {
+  const b = (st.bots || []).filter(function (x) { return x.id === id; })[0];
+  return b ? S(b.name) : S(id);
+}
+function botInfo(id) { return (st.bots || []).filter(function (x) { return x.id === id; })[0] || null; }
+function teamName(id) { const t = st.teams.filter(function (x) { return x.id === id; })[0]; return t ? S(t.name) : S(id); }
+function leadTitle(t) { return LEAD_ALIAS[t.id] || botName(t.pm); }
+function buildBotTeam() {
+  const m = {}; m[st.chief] = 'chief';
+  st.teams.forEach(function (t) { if (t.pm && !m[t.pm]) m[t.pm] = t.id; });
+  ['members', 'optional'].forEach(function (k) {
+    st.teams.forEach(function (t) { (t[k] || []).forEach(function (b) { if (!m[b]) m[b] = t.id; }); });
+  });
+  st.botTeam = m;
+}
+function cellTeam(c) {
+  if (c.bot && st.botTeam[c.bot]) return st.botTeam[c.bot];
+  return null;
+}
+function visibleTeams() { return st.teams.filter(function (t) { return HIDDEN_TEAMS.indexOf(t.id) < 0; }); }
+function teamCells(tid) {
+  return allCells().filter(function (c) {
+    return isMyBots(c) && (c.state === 'working' || recentCell(c)) && cellTeam(c) === tid;
+  });
+}
+function teamSummary(tid) {
+  const cells = teamCells(tid).filter(function (c) { return c.state !== 'done'; });
+  if (!cells.length) return ['d-idle', '閒置'];
+  const n = function (s) { return cells.filter(function (c) { return c.state === s; }).length; };
+  const dot = n('blocked') ? 'd-bad' : (n('waiting') ? 'd-wait' : 'd-run');
+  const parts = [];
+  ['working', 'blocked', 'waiting'].forEach(function (s) { if (n(s)) parts.push(STATE_WORD[s] + ' ' + n(s)); });
+  const who = [];
+  cells.forEach(function (c) { const n = c.bot ? botName(c.bot) : ''; if (n && who.indexOf(n) < 0) who.push(n); });
+  return [dot, parts.join('・') + (who.length ? '・' + clip(who.join('、'), 24) : '')];
+}
+function renderGroups() {
+  const box = clear($('groups'));
+  if (!st.teams.length) { put(box, el('span', 'hint', st.bots ? '還沒有群（teams.json）' : '讀取中…')); return; }
+  visibleTeams().forEach(function (t) {
+    const b = el('button', 'g'); b.type = 'button'; b.dataset.team = t.id;
+    b.setAttribute('aria-pressed', st.focusTeam === t.id ? 'true' : 'false');
+    const sum = teamSummary(t.id);
+    const body = el('span', 'gb');
+    const n = el('div', 'gn');
+    put(n, el('span', 'dot ' + sum[0]), ' ' + sum[1]);
+    put(body, el('div', 'gt', leadTitle(t) + '・' + S(t.name)), n);
+    b.setAttribute('title', S(t.scope));
+    put(b, icon(t.id, true), body);
+    b.addEventListener('click', function () {
+      st.focusTeam = st.focusTeam === t.id ? null : t.id; st.focusRun = null; st.focusCell = null;
+      renderGroups(); renderTasks(); renderPanes();
+      if (st.focusTeam && !teamCells(t.id).length) toast('這一群現在沒有正在跑的格');
+    });
+    box.appendChild(b);
+  });
+}
+
+// ==== SECTION: TASKS ====
+// 任務＝monitor 的 run 樹（根 run＋子 run）；展開再讀 thread 組精簡串（需求→主 CEO 分析→各隊回報→要你處理→成果→後勤）。
+function treeCounts(t) {
+  const c = { passed: 0, running: 0, failed: 0, pending: 0 };
+  (t.rows || []).forEach(function (r) { const k = r.counts || {}; Object.keys(c).forEach(function (x) { c[x] += Number(k[x]) || 0; }); });
+  c.total = c.passed + c.running + c.failed + c.pending;
+  return c;
+}
+function treeWho(t) {
+  const who = [];
+  (t.rows || []).forEach(function (r) { (r.steps || []).forEach(function (s) { if (s.state === 'running' && who.indexOf(S(s.who)) < 0) who.push(S(s.who)); }); });
+  return who.map(function (w) { return w.replace(/^隊：/, ''); });
+}
+function treeIds(t) {
+  const runs = [], jobs = [];
+  (t.rows || []).forEach(function (r) { runs.push(r.run_id); (r.steps || []).forEach(function (s) { if (s.job) jobs.push(s.job); }); });
+  return { runs: runs, jobs: jobs };
+}
+function plainReason(s) { return S(s).replace(/（job_id [^）]*）/g, '').replace(/子 run run_[0-9_a-f]+ /g, '子任務').replace(/job_[0-9_]+/g, '').trim(); }
+// 主頁只讀 view:"boss"（後端剝掉工程欄位）；左欄徽章用 monitor 帶的整棵樹 needs_boss（後端計數，含子孫 run）
+function bossItems(runId) {
+  const th = st.threads[runId];
+  if (!th || !Array.isArray(th.events)) return null;
+  return th.events.filter(function (e) { return (e.type === 'question' || e.type === 'decision_gate') && e.resolved === false; });
+}
+function taskCard(t) {
+  const c = treeCounts(t), open = st.openTask === t.run_id, need = needsBoss(t);
+  const card = el('div', 't' + (st.focusRun === t.run_id ? ' sel' : '')); card.dataset.run = t.run_id;
+  const head = el('button', 'th'); head.type = 'button';
+  const tt = el('div', 'tt');
+  put(tt, el('span', 'nm', clip(firstLine(t.request) || t.run_id, 40)));
+  if (need > 0) { const bd = el('span', 'badge b-approve', '要你處理 ' + need); bd.setAttribute('title', needsBossTip(t)); put(tt, bd); }
+  else if (t.status === 'paused' || t.status === 'failed' || t.status === 'error') put(tt, el('span', 'badge b-attn', '需注意')); // error＝run.json 讀不了（2-C）
+  else if (t.status === 'done') put(tt, el('span', 'badge b-done', '完成'));
+  else if (t.status === 'cancelled') put(tt, el('span', 'badge b-done', CANCEL_TEXT.status));
+  const bar = el('div', 'bar'), fill = el('i', c.total && c.passed === c.total ? 'full' : '');
+  fill.style.width = (c.total ? Math.round(100 * c.passed / c.total) : 0) + '%'; bar.appendChild(fill);
+  const who = treeWho(t), bits = [], terminal = ['done', 'failed', 'cancelled'].indexOf(t.status) >= 0;
+  bits.push(t.status === 'done' ? '完成・' + mmdd(t.created) : c.passed + '／' + c.total + ' 步');
+  if (!terminal && who.length) bits.push(who.join('、') + '在做');
+  if (t.status !== 'done' && t.status !== 'running' && t.reason) bits.push('卡在：' + clip(plainReason(t.reason), 60));
+  else if (t.status !== 'done') bits.push(RUN_STATUS[t.status] || S(t.status));
+  put(head, tt, bar, el('div', 'hint', bits.join('・')));
+  head.addEventListener('click', function () {
+    st.openTask = open ? null : t.run_id; st.focusRun = open ? null : t.run_id; st.focusTeam = null; st.focusCell = null;
+    renderGroups(); renderTasks(); renderPanes();
+    if (!open) loadThread(t.run_id, true);
+  });
+  card.appendChild(head);
+  if (open) card.appendChild(taskDetail(t));
+  return card;
+}
+function eventsOf(th, types) { return (th.events || []).filter(function (e) { return types.indexOf(e.type) >= 0; }); }
+// 結果檔轉白話：去掉標題記號、程式碼區塊與 JSON 行，只留文字
+function plainText(s, n) {
+  let inCode = false;
+  const lines = S(s).split('\n').map(function (x) { return x.trim(); }).filter(function (x) {
+    if (/^```/.test(x)) { inCode = !inCode; return false; }
+    return !inCode && x && !/^[{}\[\]"]/.test(x) && !/^#\s*結果[｜|]/.test(x);
+  }).map(function (x) { return x.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '・'); });
+  return clip(lines.join('\n'), n);
+}
+function taskDetail(t) {
+  const box = el('div', 'texp'), th = st.threads[t.run_id];
+  if (!th) { put(box, el('p', 'hint', '讀取中…')); return box; }
+  if (th.error) { put(box, el('p', 'hint', th.error)); return box; }
+  const head = th.head || {};
+  const p = function (label, text) { const n = el('p'); put(n, el('b', '', label + '：'), el('span', '', text)); return n; };
+  put(box, p('需求', clip(head.request || t.request, 300)));
+  if (t.status === 'cancelled') put(box, p(CANCEL_TEXT.status, head.cancelled_at || t.cancelled_at || ''),
+    p(CANCEL_TEXT.reason, head.cancel_reason || t.cancel_reason || ''), el('p', 'hint', CANCEL_TEXT.ignored));
+  (head.executions || []).forEach(function (r) {
+    if (r.actual_executor) put(box, p(RT_TEXT.actualModel,
+      S(r.bot) + '／' + S(r.step_id) + '：' + S(r.actual_executor) + '・' + S(r.actual_model || RT_TEXT.modelUnknown)));
+  });
+  const plan = eventsOf(th, ['plan'])[0];
+  if (plan) put(box, p('主 CEO 分析', plainText(plan.text, 280)));
+  const reports = eventsOf(th, ['worker_done', 'merge_ready']).slice(-5);
+  if (reports.length) {
+    put(box, p('各隊回報', reports.map(function (e) { return S(e.from) + '：' + clip(firstLine(plainText(e.text, 200)) || S(e.title), 70); }).join('\n')));
+  }
+  const items = bossItems(t.run_id) || [];
+  if (items.length) {
+    const n = p('要你處理', items.map(function (e) { return clip(S(e.title) + (e.text ? '｜' + firstLine(e.text) : ''), 120); }).join('\n'));
+    put(n, el('div', 'hint', '直接在主 CEO 那一格回答就好（例：「g1 可」「照片不要」）。'));
+    put(box, n);
+  }
+  const fl = frameLinesFor(t);
+  if (fl.length) put(box, p('Claude 框派工', fl.map(function (r) { return S(r.from_title) + ' → ' + S(r.to_title) + '：' + clip(r.summary, 70); }).join('\n')));
+  // boss 層 outputs 只有 final_result；沒有就用 run 的成品資料夾（head.deliver_dir）。品管收據、產物清單、互驗串在工程區
+  const done = (th.outputs || {}).final_result || head.deliver_dir;
+  if (done) put(box, p('成果', S(done)), el('p', 'hint', '要打開就跟主 CEO 說「打開成品」。'));
+  put(box, logiLine());
+  return box;
+}
+function renderTasks() {
+  const box = clear($('tasks')), m = st.mon;
+  if (!m) { put(box, el('span', 'hint', '讀取中…')); return; }
+  if (m.error) { put(box, el('span', 'hint', m.error)); return; }
+  const trees = Array.isArray(m.trees) ? m.trees : [];
+  if (!trees.length) { put(box, el('span', 'hint', '還沒有團隊任務。主 CEO 把需求排成團隊任務時會出現在這裡（對話格送出的是單發工單，在中間的格看進度）。')); return; }
+  trees.forEach(function (t) { box.appendChild(taskCard(t)); });
+}
+function needsBoss(t) { return typeof t.needs_boss === 'number' && t.needs_boss > 0 ? t.needs_boss : 0; }
+function needsBossTip(t) {
+  const d = t.needs_boss_detail || {};
+  return '確認 ' + S(d.confirms || 0) + '／決策閘 ' + S(d.gates || 0) + '／問題 ' + S(d.questions || 0);
+}
+// view：boss＝主頁任務展開（存 st.threads）；eng＝工程區（存 st.engThreads，看全貌）
+async function loadThread(runId, force, view) {
+  const eng = view === 'eng', box = eng ? st.engThreads : st.threads;
+  if (!eng) st.threadAge[runId] = st.tick;
+  try {
+    box[runId] = await api('thread', { run_id: runId, view: eng ? 'eng' : 'boss' });
+  } catch (e) {
+    if (force || !box[runId]) box[runId] = { error: notWired(e) ? '8791 還沒接上 thread 動詞' : '讀不到' + (eng ? '對話串' : '精簡串') + '：' + errText(e) };
+  }
+  if (eng) renderEng(); else { renderTasks(); renderBadges(); }
+}
+function refreshThreads() {
+  const trees = (st.mon && st.mon.trees) || [];
+  trees.forEach(function (t) {
+    const age = st.threadAge[t.run_id];
+    const due = age === undefined || (t.status !== 'done' && st.tick - age >= THREAD_EVERY) || st.openTask === t.run_id && st.tick - age >= 1;
+    if (due) loadThread(t.run_id, false);
+  });
+  // 工程區開著時，它那一串照「進行中每 4 輪」重讀（eng 層另存，不跟主頁共用）
+  const er = st.engRun, et = trees.filter(function (t) { return t.run_id === er; })[0];
+  if (et && !$('eng').hidden && st.engThreads[er] && et.status !== 'done' && st.tick - (st.engAge || 0) >= THREAD_EVERY) {
+    st.engAge = st.tick; loadThread(er, false, 'eng');
+  }
+}
+
+// ==== SECTION: PANES ====
+// 中間格：第一格固定主 CEO；其餘依 agents（卡住→等回覆→工作中→完成），點群主卡或任務時相關的格排到前面並框起來。
+function paneMatch(c) {
+  if (st.focusCell) return S(c.id) === st.focusCell;
+  if (st.focusTeam) return cellTeam(c) === st.focusTeam;
+  if (st.focusRun) {
+    const t = ((st.mon && st.mon.trees) || []).filter(function (x) { return x.run_id === st.focusRun; })[0];
+    if (!t) return false;
+    const ids = treeIds(t);
+    return (c.run_id && ids.runs.indexOf(c.run_id) >= 0) || (c.job_id && ids.jobs.indexOf(c.job_id) >= 0) || ids.jobs.indexOf(c.id) >= 0;
+  }
+  return false;
+}
+function cellTree(c) {
+  return ((st.mon && st.mon.trees) || []).filter(function (t) {
+    const ids = treeIds(t);
+    return (c.run_id && ids.runs.indexOf(c.run_id) >= 0) || (c.job_id && ids.jobs.indexOf(c.job_id) >= 0) || ids.jobs.indexOf(c.id) >= 0;
+  })[0] || null;
+}
+function recentCell(c) { const t = Date.parse(S(c.updated_at)); return !isNaN(t) && Date.now() - t <= RECENT_MS; }
+// 上台的格：近 24 小時內，且正在跑、或是從看板開的、或跟左欄某個任務有關；其餘（舊會話、陳年失敗）收在工程區「歷史會話」
+function isMyBots(c) { return c.kind === 'launched' || (c.kind === 'job' && !!c.bot); }
+function onStage(c) {
+  // 只放 MyBots 的格：8791 工單的 bot、看板開的格；Claude Code／Codex 開發會話不在中間（改看左欄「Claude 框」）
+  // 正在跑的不論多久都上台；其餘要近 24 小時內、且是看板開的或跟左欄任務有關
+  if (!isMyBots(c)) return false;
+  if (c.state === 'working') return true;
+  return recentCell(c) && (c.kind === 'launched' || !!cellTree(c));
+}
+function allCells() {
+  const a = st.agents || {}, out = (a.agents || []).slice(), ids = {};
+  out.forEach(function (c) { ids[c.id] = true; });
+  (a.mybots || []).forEach(function (c) { if (!ids[c.id]) { ids[c.id] = true; out.push(c); } });
+  return out;
+}
+function stageCells() { return allCells().filter(onStage); }
+// Orca 的左側入口與分欄形式；使用 MyBots 狀態，不把結束碼失敗當完成。
+const DASH_BUCKETS = [['attention', '需要你', 'd-bad'], ['working', '工作中', 'd-run'], ['done', '已完成', 'd-ok'], ['idle', '閒置／不明', 'd-idle']];
+function dashboardCells() {
+  return allCells().filter(function (c) { return isMyBots(c) && (['working', 'blocked', 'waiting'].indexOf(c.state) >= 0 || ASK_ATTN.indexOf(c.attention) >= 0 || WARN_ATTN.indexOf(c.attention) >= 0 || recentCell(c)); });
+}
+function dashboardName(c) {
+  if (cellTree(c) || c.kind !== 'job') return paneName(c);
+  const title = firstLine(S(c.title)).replace(/^\[bot:[^\]]+\]\s*/, '').split(/[：\n]/)[0];
+  return botName(c.bot) + '・' + clip(title || '單發工單', 48);
+}
+function dashboardBucket(c) {
+  if (c.state === 'blocked' || c.state === 'waiting' || ASK_ATTN.indexOf(c.attention) >= 0 || WARN_ATTN.indexOf(c.attention) >= 0) return 'attention';
+  if (c.state === 'working') return 'working';
+  if (c.state === 'done' && c.launch_state !== 'not_started') return 'done';
+  return 'idle';
+}
+function setAgentBoard(open) {
+  $('agentBoard').hidden = !open;
+  $('openAgentBoard').setAttribute('aria-expanded', String(open));
+  if (open) { renderAgentBoard(); if ($('agentSearch').focus) $('agentSearch').focus(); }
+  else if ($('openAgentBoard').focus) $('openAgentBoard').focus();
+}
+function revealDashboardCell(c) {
+  st.focusCell = S(c.id); st.focusTeam = null; st.focusRun = null;
+  setAgentBoard(false); renderPanes();
+  const pane = Array.from($('panes').childNodes).filter(function (n) { return n.dataset && n.dataset.cell === st.focusCell; })[0];
+  if (pane) { pane.setAttribute('tabindex', '-1'); if (pane.scrollIntoView) pane.scrollIntoView({block:'nearest'}); if (pane.focus) pane.focus(); }
+}
+function renderAgentBoard() {
+  const cells = dashboardCells(), counts = {}, a = st.agents;
+  DASH_BUCKETS.forEach(function (b) { counts[b[0]] = cells.filter(function (c) { return dashboardBucket(c) === b[0]; }).length; });
+  const counter = $('agentCounts'); clear(counter);
+  if (!a) { setText(counter, '讀取中…'); return; }
+  if (a.error) { setText(counter, '無法讀取'); setText($('agentBoardNote'), a.error); clear($('agentColumns')); return; }
+  DASH_BUCKETS.filter(function (b) { return b[0] !== 'idle' || $('agentShowIdle').checked; }).forEach(function (b) {
+    const n = el('span', '', b[1] + ' ' + counts[b[0]]); n.setAttribute('aria-label', b[1] + '：' + counts[b[0]]); counter.appendChild(n);
+  });
+  if (st.agentError || Number(a.stale_sec) > 120) counter.appendChild(el('span', 'b-attn badge', '未更新'));
+  if (a.source === 'fake') counter.appendChild(el('span', 'b-attn badge', '示範'));
+  const q = S($('agentSearch').value).trim().toLocaleLowerCase();
+  const shown = cells.filter(function (c) { return (!$('agentShowIdle').checked ? dashboardBucket(c) !== 'idle' : true) && (!q || [dashboardName(c), paneTask(c), engineText(c), c.id, c.last_line].map(S).join(' ').toLocaleLowerCase().indexOf(q) >= 0); });
+  setText($('agentTotal'), shown.length + ' 個顯示／' + cells.length + ' 個任務格');
+  let note = 'MMAbot 任務格；進行中、待處理全列，完成顯示目前資料內近 24 小時紀錄。點卡片查看輸出。';
+  if (a.source === 'fake') note = '示範資料，非真實執行狀態。' + note;
+  if (Number(a.stale_sec) > 120) note = '狀態快照已 ' + Math.floor(a.stale_sec / 60) + ' 分鐘未更新；以下是最後紀錄。' + note;
+  if (st.agentError) note = '更新失敗，保留上次資料：' + st.agentError;
+  setText($('agentBoardNote'), note);
+  const host = $('agentColumns'); clear(host);
+  DASH_BUCKETS.filter(function (b) { return b[0] !== 'idle' || $('agentShowIdle').checked; }).forEach(function (b) {
+    const list = shown.filter(function (c) { return dashboardBucket(c) === b[0]; }).sort(function (x,y) { return (Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0); });
+    const col = el('section', 'agent-column'); col.dataset.bucket = b[0]; col.setAttribute('aria-label', b[1]);
+    const title = el('h3'); put(title, el('span', 'dot ' + b[2]), document.createTextNode(' ' + b[1] + ' · ' + list.length));
+    const body = el('div', 'agent-card-list');
+    if (!list.length) body.appendChild(el('div','hint',q ? '沒有符合的智能體' : '目前沒有'));
+    list.forEach(function (c) {
+      const card = btn('', 'agent-card', function () { revealDashboardCell(c); }); card.dataset.agent = S(c.id);
+      put(card, el('span','ac-name',dashboardName(c)), el('span','hint',engineText(c)), el('span','ac-task',ATTN_WORD[c.attention] || STATE_WORD[c.state] || '狀態不明'), el('span','ac-last',clip(c.last_line || '尚無輸出',180)), el('span','hint',mmdd(c.updated_at)+' '+hhmm(c.updated_at)), el('span','hint',S(c.job_id || c.id)));
+      body.appendChild(card);
+    });
+    put(col,title,body); host.appendChild(col);
+  });
+}
+// 格名用人話：誰（bot 中文名；會話就寫「Claude Code 會話」）・在做哪個任務；引擎型號放內文小字
+function paneName(c) {
+  const who = c.bot ? botName(c.bot) : S(c.engine_label || c.engine) + ' 會話';
+  const t = cellTree(c);
+  if (!c.bot && !t) return clip(firstLine(c.title) || who, 60); // 會話格：標題本身就是「Claude Code 會話（資料夾）」
+  // 工單的 title 是給 agent 的指令原文，不上主頁：有任務就寫任務名，否則寫「單發工單」；看板開的格才用Operator交代的那句
+  const what = t ? firstLine(t.request) : (c.kind === 'launched' ? firstLine(c.title) : '單發工單');
+  return who + (what ? '・' + clip(what, 40) : '');
+}
+function paneTask(c) {
+  const t = cellTree(c);
+  if (t) return '任務：' + clip(firstLine(t.request), 80);
+  if (c.kind === 'launched') return '你交代的：' + clip(firstLine(c.title), 80);
+  return '單發工單（完整指令在工程區）';
+}
+function engineText(c) { return S(c.engine_label || c.engine) + (c.model ? '（' + S(c.model) + '）' : ''); }
+function agentPane(c) {
+  const key = S(c.id), team = cellTeam(c);
+  const pane = el('div', 'pane' + (paneMatch(c) ? ' focus' : '') + (st.maxPane === key ? ' max' : ''));
+  pane.dataset.cell = key; pane.dataset.team = team || ''; pane.dataset.state = S(c.state);
+  const ph = el('div', 'ph');
+  put(ph, icon(team || 'other'), el('span', 'dot ' + (STATE_DOT[c.state] || 'd-idle')), el('span', 'nm', paneName(c)));
+  if (ASK_ATTN.indexOf(c.attention) >= 0 || WARN_ATTN.indexOf(c.attention) >= 0) {
+    put(ph, el('span', 'badge ' + (ASK_ATTN.indexOf(c.attention) >= 0 ? 'b-approve' : 'b-attn'), ATTN_WORD[c.attention]));
+  } else put(ph, el('span', 'hint', ATTN_WORD[c.attention] || STATE_WORD[c.state] || ''));
+  if (c.log_path) put(ph, btn('≡', '', function () { toggleLog(c); }, '看完整輸出'));
+  put(ph, btn('⤢', '', function () { st.maxPane = st.maxPane === key ? null : key; renderPanes(); }, '最大化'));
+  const pb = el('div', 'pb');
+  put(pb, el('div', 'pt', paneTask(c)), el('div', 'last', clip(c.last_line || '（還沒有輸出）', 400)));
+  put(pb, el('div', 'hint', [engineText(c), hhmm(c.updated_at) ? '更新 ' + mmdd(c.updated_at) + ' ' + hhmm(c.updated_at) : '', c.fake ? '假資料' : ''].filter(Boolean).join('・')));
+  if (st.logOpen[key]) put(pb, el('div', 'log', st.logs[key] === undefined ? '讀取中…' : st.logs[key]));
+  put(pane, ph, pb);
+  return pane;
+}
+async function toggleLog(c) {
+  const key = S(c.id);
+  st.logOpen[key] = !st.logOpen[key];
+  renderPanes();
+  if (!st.logOpen[key]) return;
+  try {
+    const d = await api('peek', { path: c.log_path });
+    st.logs[key] = d.text !== undefined ? S(d.text) || '（空的）' : (d.binary ? '不是文字檔：' + S(d.path) : '（空的）');
+  } catch (e) {
+    st.logs[key] = notWired(e) ? '8791 還沒接上 peek 動詞' : '讀不到輸出：' + errText(e);
+  }
+  renderPanes();
+}
+function renderPanes() {
+  renderAgentBoard();
+  const host = $('panes'), ceo = $('ceoPane');
+  clear(host); host.appendChild(ceo);
+  ceo.classList.toggle('max', st.maxPane === 'ceo');
+  st.openFrames.forEach(function (id) { host.appendChild(framePane(id)); });
+  const a = st.agents;
+  if (!a) return;
+  if (a.error) { host.appendChild(el('div', 'more', a.error)); return; }
+  const cells = stageCells();
+  const selected = allCells().filter(function (c) { return isMyBots(c) && S(c.id) === st.focusCell; })[0];
+  if (selected && !cells.some(function (c) { return c.id === selected.id; })) cells.unshift(selected);
+  const hit = cells.filter(paneMatch), rest = cells.filter(function (c) { return !paneMatch(c); });
+  const order = hit.concat(rest);
+  order.forEach(function (c) { host.appendChild(agentPane(c)); });
+  const more = Math.max(Number(a.total || 0), allCells().length) - order.length;
+  if (!order.length) host.appendChild(el('div', 'more', '現在沒有 MMAbot 的格在跑。'));
+  if (more > 0) host.appendChild(el('div', 'more', '其餘 ' + more + ' 格是開發會話、舊會話或已結束的，收在工程區「歷史會話」；Claude 框在左欄。'));
+  if (a.source === 'fake') host.appendChild(el('div', 'more', '（格子是假資料：工單 2 的狀態檔還沒有）'));
+}
+function renderBadges() {
+  const cells = stageCells(); // 只算台上的格，舊會話不算（免得假警報）
+  let ask = pendingCount();
+  if (ask === null) {  // 主 CEO 對話還沒接上：退回看格子與任務對話串
+    ask = cells.filter(function (c) { return ASK_ATTN.indexOf(c.attention) >= 0; }).length;
+    ((st.mon && st.mon.trees) || []).forEach(function (t) { ask += needsBoss(t); });
+  }
+  const warn = cells.filter(function (c) { return WARN_ATTN.indexOf(c.attention) >= 0; }).length;
+  const a = $('bApprove'), w = $('bAttn');
+  a.hidden = !ask; setText(a, '等待您的批准 ' + ask);
+  w.hidden = !warn; setText(w, '需注意 ' + warn);
+}
+function renderOps() {
+  // 後勤異常才出現：維運隊（不列大群）的格卡住或失敗時，在左欄最上方提示；細節在工程區
+  const box = $('opsAlert');
+  const bad = allCells().filter(function (c) {
+    if (!isMyBots(c) || !(c.state === 'working' || recentCell(c))) return false;
+    return HIDDEN_TEAMS.indexOf(cellTeam(c)) >= 0 && (c.state === 'blocked' || c.attention === 'failure');
+  });
+  box.hidden = !bad.length;
+  clear(box);
+  if (bad.length) {
+    const b0 = bad[0], what = firstLine(b0.last_line) || (STATE_WORD[b0.state] || '') + (b0.attention ? '／' + (ATTN_WORD[b0.attention] || '') : '');
+    put(box, el('b', '', '後勤異常'), '：' + (b0.bot ? botName(b0.bot) + '・' : '') + clip(what, 80) + (bad.length > 1 ? '（共 ' + bad.length + ' 件，細節在工程區）' : '（細節在工程區）'));
+  }
+}
+
+// ==== SECTION: FRAMES ====
+// 1.10（計畫 §6）：左欄「Claude 框」＝FrameBridge 框清冊（樹狀：派工框→它開的框）；點一下在中間展開一格看交代與回報時間線。
+function frameById(id) { return ((st.frames && st.frames.frames) || []).filter(function (f) { return f.id === id; })[0] || null; }
+function frameLinesFor(t) {
+  const ids = treeIds(t).runs;
+  return ((st.fdisp && st.fdisp.entries) || []).filter(function (r) {
+    return (r.run_id && ids.indexOf(r.run_id) >= 0) || ids.some(function (x) { return S(r.body).indexOf(x) >= 0; });
+  });
+}
+function frameRow(f) {
+  const b = el('button', 'fr'); b.type = 'button'; b.dataset.frame = f.id;
+  b.setAttribute('aria-pressed', st.openFrames.indexOf(f.id) >= 0 ? 'true' : 'false');
+  const body = el('span', 'fb');
+  put(body, el('div', 'ft', S(f.title)), el('div', 'fs', (f.model ? S(f.model).replace(/^claude-/, '') + '・' : '') +
+    (f.state === 'working' ? '工作中' : '閒置 ' + idleText(f.idle_minutes)) + (f.last_order ? '・' + clip(f.last_order.summary, 40) : '')));
+  put(b, el('span', 'dot ' + (f.state === 'working' ? 'd-run' : 'd-idle')), body);
+  b.addEventListener('click', function () { toggleFrame(f.id); });
+  const w = el('div', 'frw');
+  put(w, b, appLink(f));
+  return w;
+}
+// 「在 App 開」：只接受 claude://claude.ai/epitaxy/local_… 這一種格式（瀏覽器交給 Claude 桌面 App；App 要開著）
+const APP_LINK_RE = /^claude:\/\/claude\.ai\/epitaxy\/local_[0-9A-Za-z-]{1,64}$/;
+function appLink(f) {
+  if (!f || typeof f.link !== 'string' || !APP_LINK_RE.test(f.link)) return null;
+  const a = el('a', 'applink', '在 App 開');
+  a.setAttribute('href', f.link);
+  a.setAttribute('title', '在 Claude 桌面 App 打開這個框（要桌面 App 開著）');
+  return a;
+}
+function idleText(m) { m = Number(m) || 0; return m < 60 ? m + ' 分' : (m < 1440 ? Math.round(m / 60) + ' 小時' : Math.round(m / 1440) + ' 天'); }
+function renderFrames() {
+  const box = clear($('frames')), d = st.frames;
+  if (!d) { put(box, el('span', 'hint', '讀取中…')); return; }
+  if (d.error) { put(box, el('span', 'hint', d.error)); return; }
+  const list = d.frames || [], ids = list.map(function (f) { return f.id; });
+  if (!list.length) { put(box, el('span', 'hint', '72 小時內沒有 Claude 框在動。')); return; }
+  const kids = function (pid) { return list.filter(function (f) { return f.parent === pid; }); };
+  const seen = {};
+  const draw = function (f, host) {
+    if (seen[f.id]) return; // 清冊的 parent 若繞成圈，不重畫
+    seen[f.id] = true;
+    host.appendChild(frameRow(f));
+    const k = kids(f.id).filter(function (c) { return !seen[c.id]; });
+    if (k.length) { const sub = el('div', 'frkids'); k.forEach(function (c) { draw(c, sub); }); host.appendChild(sub); }
+  };
+  list.filter(function (f) { return !f.parent || ids.indexOf(f.parent) < 0; }).forEach(function (f) { draw(f, box); });
+  list.forEach(function (f) { if (!seen[f.id]) draw(f, box); }); // 繞圈的框也要列出來
+}
+function toggleFrame(id) {
+  const i = st.openFrames.indexOf(id);
+  if (i >= 0) st.openFrames.splice(i, 1); else { st.openFrames.unshift(id); loadFrameLog(id); }
+  renderFrames(); renderPanes();
+}
+async function loadFrameLog(id) {
+  try { st.frameLogs[id] = await api('frame-dispatch', { id: id, limit: 50 }); } catch (e) {
+    st.frameLogs[id] = { error: notWired(e) ? '8791 還沒接上 frame-dispatch 動詞' : '讀不到派工帳：' + errText(e) };
+  }
+  renderPanes();
+}
+function framePane(id) {
+  const f = frameById(id) || { id: id, title: id }, key = 'frame:' + id;
+  const pane = el('div', 'pane frame' + (st.maxPane === key ? ' max' : ''));
+  pane.dataset.frame = id;
+  const ph = el('div', 'ph');
+  put(ph, el('span', 'dot ' + (f.state === 'working' ? 'd-run' : 'd-idle')), el('span', 'nm', 'Claude 框・' + S(f.title)),
+    el('span', 'hint', S(f.model || '')), appLink(f),
+    btn('⤢', '', function () { st.maxPane = st.maxPane === key ? null : key; renderPanes(); }, '最大化'),
+    btn('✕', '', function () { toggleFrame(id); }, '收起'));
+  const pb = el('div', 'pb'), log = st.frameLogs[id];
+  if (!log) put(pb, el('div', 'hint', '讀取中…'));
+  else if (log.error) put(pb, el('div', 'hint', log.error));
+  else if (!(log.entries || []).length) put(pb, el('div', 'hint', '派工帳裡還沒有這個框收到或發出的交代。'));
+  else (log.entries || []).slice().reverse().forEach(function (r) {
+    const n = el('div', 'tl');
+    const dir = r.to_id === id ? '來自 ' + S(r.from_title) : '給 ' + S(r.to_title);
+    put(n, el('div', 'th2', mmdd(r.at) + ' ' + hhmm(r.at) + '・' + (FRAME_ACTION[r.action] || S(r.action)) + '・' + dir),
+      el('div', '', clip(r.summary || firstLine(r.body), 300)));
+    pb.appendChild(n);
+  });
+  put(pane, ph, pb);
+  return pane;
+}
+async function loadFrames() {
+  try { st.frames = await api('frames', {}); } catch (e) {
+    if (!st.frames || st.frames.error) st.frames = { error: notWired(e) ? '8791 還沒接上 frames 動詞（補丁已交派工框）' : '框清冊讀不到：' + errText(e) };
+  }
+  try { st.fdisp = await api('frame-dispatch', { limit: 300 }); } catch (e) { st.fdisp = st.fdisp || null; }
+  st.openFrames.forEach(loadFrameLog);
+  renderFrames(); renderTasks(); renderPanes();
+}
+
+// ==== SECTION: CHAT ====
+// 主 CEO 對話格（後端 D，2026-10-20 上線）：送話 chief-say、每 3 秒讀 chief-log（since＝上次 last_seq）。
+// Operator用說的，不放按鈕；訊息一律純文字。analysis／confirm_request 卡片、action 小字一行、error 紅字。
+const CHAT_POLL_MS = 3000;
+const UNKNOWN_CODES = ['UNVERIFIED_SUBMIT', 'OPERATION_UNKNOWN']; // 與 protocol.UNKNOWN_CODES 同一張表
+// APP2: all RT interface copy lives here for a future locale switch.
+const RT_TEXT = Object.freeze({
+  mode: '派工模式', roundtableMode: '圓桌會議', directMode: '直接派工', lineup: '陣容', lineupAria: '圓桌陣容',
+  defaultLineup: '深度', conclusion: '圓桌結論', chooseCeo: '選主 CEO', full: '看全文',
+  noRecord: '未提供紀錄路徑', parseError: '結論 JSON 解析失敗，採預設候選：', paid: '（花點數）',
+  choosePrefix: 'CEO 選 ', reject: '駁回', actualModel: '實際執行模型', modelUnknown: '模型查無',
+  switched: '執行模型調整', columns: ['隊伍', '引擎', '模型', '理由']
+});
+const CHAT_KEEP = 300;
+const CHAT_KIND_CLS = { execution_changed: 'warn', roundtable: 'card', ceo_choice: 'card', ceo_chosen: 'act', analysis: 'card', confirm_request: 'card', action: 'act', error: 'err', gate: 'ask', question: 'ask',
+  step_failed: 'warn', run_paused: 'warn', run_done: 'done', run_cancelled: 'done' };
+const CHAT_KIND_TITLE = { execution_changed: RT_TEXT.switched, roundtable: RT_TEXT.conclusion, ceo_choice: RT_TEXT.chooseCeo, analysis: '主 CEO 的分析', confirm_request: '要我照這樣派嗎？', gate: '要你決定', question: '隊員在問',
+  step_failed: '有步驟沒過', run_paused: '任務暫停', run_done: '任務完成', run_cancelled: CANCEL_TEXT.status, error: '出錯了' };
+function pendingCount() {
+  const p = st.chatInfo && st.chatInfo.pending;
+  if (!p) return null;
+  return (p.confirms || []).length + (p.gates || []).length + (p.questions || []).length;
+}
+async function loadChat() {
+  if (st.chatBusy) { st.chatAgain = true; return; }  // 上一次還沒回來：不重疊，回來後補讀一次
+  st.chatBusy = true;
+  try {
+    const d = await api('chief-log', st.chatSeq ? { since: st.chatSeq } : { since: 0, limit: 100 });
+    const last = Number(d.last_seq) || 0;
+    if (last >= st.chatSeq) {  // 比手上舊的回應不採用（不讓 turn／pending 倒退）
+      (Array.isArray(d.messages) ? d.messages : []).forEach(function (m) {
+        if (!m || !m.msg_id || st.chatIds[m.msg_id]) return;
+        st.chatIds[m.msg_id] = true;
+        st.chat.push(m);
+      });
+      st.chat.sort(function (a, b) { return (Number(a.seq) || 0) - (Number(b.seq) || 0); });
+      if (st.chat.length > CHAT_KEEP) {
+        st.chat = st.chat.slice(-CHAT_KEEP);
+        st.chatIds = {};
+        st.chat.forEach(function (m) { st.chatIds[m.msg_id] = true; });
+      }
+      st.chatSeq = last;
+      renderLineups(d.lineups, d.lineups_reason);
+      st.chatInfo = { runs: d.runs || [], turn: d.turn || {}, pending: d.pending || {}, chief: d.chief || {} };
+    }
+    st.chatErr = null; st.chatUnwired = false;
+  } catch (e) {
+    st.chatUnwired = notWired(e);
+    st.chatErr = st.chatUnwired ? '8791 還沒接上主 CEO 對話（chief-log）。' : '讀不到對話：' + errText(e) + '（每 3 秒重試）';
+  } finally {
+    st.chatBusy = false;
+  }
+  renderChat(); renderBadges();
+  if (st.chatAgain) { st.chatAgain = false; loadChat(); }
+}
+function chatWho(m) {
+  if (m.role === 'boss') return '你' + (m.shell && m.shell !== 'web' ? '（' + ({ desktop: '桌面 App', orca: 'Orca', cli: '終端機' }[m.shell] || S(m.shell)) + '）' : '');
+  if (m.role === 'system') return '系統';
+  return '主 CEO' + (CHAT_KIND_TITLE[m.kind] ? '・' + CHAT_KIND_TITLE[m.kind] : '');
+}
+function renderChat() {
+  const log = $('chatLog'), stick = st.chatPinned !== false;  // Operator沒往上捲就一直貼底
+  clear(log);
+  put(log, el('div', 'sys', '直接跟主 CEO 說要做什麼。主 CEO 會先分析、建議找哪幾群，你回「好」才派；要你決定的事也直接回答（例：「g1 可」「照片不要」）。每一輪約幾秒到一分鐘。'));
+  if (st.chatErr) put(log, el('div', 'sys bad', st.chatErr));
+  st.chat.forEach(function (m) {
+    if (m.kind === 'action') {
+      log.appendChild(el('div', 'act' + (m.data && m.data.ok === false ? ' bad' : ''), '・' + S(m.text) + (hhmm(m.ts) ? '（' + hhmm(m.ts) + '）' : '')));
+      return;
+    }
+    const cls = m.role === 'boss' ? ' me' : (m.role === 'system' ? ' err' : (CHAT_KIND_CLS[m.kind] ? ' ' + CHAT_KIND_CLS[m.kind] : ''));
+    const n = el('div', 'm' + cls);
+    n.dataset.kind = S(m.kind); n.dataset.role = S(m.role);
+    const who = el('div', 'who');
+    if (m.role === 'chief') who.appendChild(icon('chief'));
+    put(who, chatWho(m) + (hhmm(m.ts) ? '・' + hhmm(m.ts) : ''));
+    const data = m.data || {};
+    put(n, who);
+    if (m.kind === 'confirm_request' && data.quota_notice) put(n, el('div', 'warn rt-quota-notice', data.quota_notice));
+    put(n, el('div', '', m.text));
+    if (m.kind === 'roundtable') {
+      const detail = el('details'), summary = el('summary', 'link', RT_TEXT.full);
+      put(detail, summary, el('div', 'hint', data.fusion_record_path || data.path || RT_TEXT.noRecord));
+      if (data.path && data.fusion_record_path) put(detail, el('div', 'hint', data.path));
+      if (data.parse_error) put(detail, el('div', 'warn', RT_TEXT.parseError + S(data.parse_error)));
+      put(n, detail);
+    }
+    if (m.kind === 'ceo_choice') {
+      const row = el('div', 'rt-ceo-options');
+      (data.options || []).filter(function (model) { return model !== RT_TEXT.reject; }).forEach(function (model) {
+        const label = S(model) + ((data.paid_models || []).indexOf(model) >= 0 ? RT_TEXT.paid : '');
+        const b = btn(label, '', function () { $('chatIn').value = RT_TEXT.choosePrefix + S(model); onSend(m.run_id); });
+        b.disabled = !!st.sending || !((st.chatInfo && st.chatInfo.pending.gates) || []).some(function (g) {
+          return g.gate_id === 'g_ceo' && g.run_id === m.run_id;
+        });
+        put(row, b);
+      });
+      put(n, row);
+    }
+    if (m.kind === 'confirm_request' && data.team_models) {
+      const table = el('table', 'rt-team-models'), head = el('tr');
+      RT_TEXT.columns.forEach(function (x) { put(head, el('th', '', x)); });
+      put(table, head);
+      const models = Array.isArray(data.team_models) ? data.team_models : Object.keys(data.team_models).map(function (team) {
+        return Object.assign({team: team}, data.team_models[team]);
+      });
+      models.forEach(function (r) {
+        const tr = el('tr'), warning = (data.quota_warnings || {})[r.team];
+        [r.team, r.engine, S(r.model) + (warning ? '\n' + S(warning.text) : ''),
+          S(r.why) + (r.applies_to ? '\n' + S(r.applies_to) : '')].forEach(function (v) { put(tr, el('td', '', v)); });
+        put(table, tr);
+      });
+      put(n, table);
+    }
+    log.appendChild(n);
+  });
+  const turn = (st.chatInfo && st.chatInfo.turn) || {};
+  if (st.sending) put(log, el('div', 'sys', '送出中…'));
+  else if (turn.status === 'thinking') put(log, el('div', 'sys think', '主 CEO 思考中…' + (turn.queued ? '（你剛說的排在下一輪）' : '')));
+  if (st.sayNote) put(log, el('div', 'sys' + (st.sayNoteBad ? ' bad' : ''), st.sayNote));
+  if (stick) {  // 排版完再捲一次（第一次載入、視窗大小改變時格子高度還會變）
+    log.scrollTop = log.scrollHeight;
+    requestAnimationFrame(function () { log.scrollTop = log.scrollHeight; });
+  }
+  $('ceoDot').className = 'dot ' + (turn.status === 'thinking' ? 'd-run' : (st.chatErr ? 'd-bad' : 'd-ok'));
+  const pc = pendingCount(), b = $('ceoBadge');
+  b.hidden = !pc; setText(b, '等待您的批准 ' + (pc || 0));
+}
+function sayCheck(text) {
+  if (!text.trim()) return '先打一句話';
+  if (BAD_CHAR_RE.test(text)) return '內容含不允許的控制字元（如 Tab）；換行可以';
+  if (text.length > SAY_MAX) return '超過 ' + SAY_MAX + ' 字，請縮短';
+  return null;
+}
+function storedChat(key, fallback) { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } }
+function saveChat(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+function renderLineups(rows, reason) {
+  const select = $('chatLineup'), chosen = select.value || storedChat('mybots.lineup', RT_TEXT.defaultLineup);
+  clear(select);
+  const names = (Array.isArray(rows) ? rows : []).map(function (r) { return S(r.name); }).filter(Boolean);
+  if (!names.length) names.push(chosen);
+  names.forEach(function (name) { const opt = el('option', '', name); opt.value = name; put(select, opt); });
+  select.value = names.indexOf(chosen) >= 0 ? chosen : (names.indexOf(RT_TEXT.defaultLineup) >= 0 ? RT_TEXT.defaultLineup : names[0]);
+  setText($('lineupNote'), reason || '');
+}
+function newRetryId() { return 'web_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+// 結果不明（逾時、斷線、總控台沒回確認）時保留同一個 retry_request：Operator再按一次送出，後端認得是同一句，不會重複
+async function onSend(runId) {
+  if (st.sending) return;
+  const inp = $('chatIn'), text = S(inp.value);
+  const bad = sayCheck(text);
+  if (bad) { toast(bad); return; }
+  if (st.sayRetry && (st.sayRetryText !== text || (typeof runId === 'string' && runId !== (st.sayRetryPrefs || {}).run_id))) st.sayRetry = null; // 改內容或改選另一個任務就是新請求
+  const pref = st.sayRetry ? st.sayRetryPrefs : {mode: $('chatMode').value, lineup: $('chatLineup').value};
+  if (!st.sayRetry && typeof runId === 'string') pref.run_id = runId;
+  const rid = st.sayRetry || newRetryId();
+  st.sayRetryPrefs = pref;
+  st.sayRetry = rid; st.sayRetryText = text;
+  st.sending = true; st.sayNote = null; st.sayNoteBad = false; $('chatSend').disabled = true;
+  renderChat();
+  try {
+    const body = { text: text, shell: 'web', retry_request: rid, mode: pref.mode, lineup: pref.lineup };
+    if (pref.run_id) body.run_id = pref.run_id;
+    const d = await api('chief-say', body);
+    inp.value = ''; st.sayRetry = null;
+    st.sayNote = d.mode === 'fast_confirm' ? '已照主 CEO 的分析確認派出。' : (d.mode === 'queued' ? '主 CEO 還在想上一句，你這句排在下一輪。' : null);
+  } catch (e) {
+    // 後端 protocol.UNKNOWN_CODES（UNVERIFIED_SUBMIT、OPERATION_UNKNOWN）是「結果不明」，就算是 4xx 也不能當拒絕
+    const rejected = e instanceof ApiError && e.kind === 'api' && e.status >= 400 && e.status < 500 && UNKNOWN_CODES.indexOf(e.code) < 0;
+    const unsure = !rejected;  // UNVERIFIED_SUBMIT、TIMEOUT、5xx、BRIDGE_BAD_OUTPUT、斷線、令牌更新、看不懂的回應
+    if (unsure) {
+      st.sayNoteBad = true;
+      st.sayNote = '不確定主 CEO 有沒有收到（' + (e instanceof ApiError ? (e.code === 'TOKEN_REFRESHED' ? '工作階段剛更新' : (e.kind === 'network' ? '連不上總控台' : (e.status === 504 || e.code === 'TIMEOUT' ? '回覆逾時' : '總控台回應異常：' + clip(S(e.code), 40)))) : '頁面錯誤') + '）。看上面有沒有出現你這句；沒有就再按一次送出（用同一個編號，不會重複）。';
+    } else { st.sayRetry = null; st.sayNoteBad = true; st.sayNote = notWired(e) ? '8791 還沒接上主 CEO 對話（chief-say），這句沒有送出。' : '沒有送出：' + clip(errText(e), 300); }
+  } finally {
+    st.sending = false; $('chatSend').disabled = false;
+  }
+  await loadChat();
+}
+function chatTick() { if (!st.chatUnwired) loadChat(); }
+
+// ==== SECTION: ENGINEERING ====
+// 工程區：原本混在主頁、Operator不必看的東西（完整指令、品管、互驗逐字稿、嘗試紀錄、驗收檔、後勤巡檢、全部格子）。
+const ENG_TYPES = { dispatch: '給 agent 的指令', handoff: '交給隊', qc: '品管', worker_done: '結案回報', plan: '排單', request: '需求',
+  question: '提問', reply: '回答', decision_gate: '決策閘', merge_ready: '整合', escalation: '升級', heartbeat: '執行紀錄', status: '狀態', pair: '互驗' };
+function openEng() {
+  $('eng').hidden = false;
+  const trees = (st.mon && st.mon.trees) || [];
+  if (!st.engRun && trees.length) st.engRun = st.openTask || trees[0].run_id;
+  renderEng();
+  if (st.engRun && st.engRun !== '_cells' && st.engRun !== '_logi' && !st.engThreads[st.engRun]) loadThread(st.engRun, true, 'eng');
+}
+function renderEng() {
+  if ($('eng').hidden) return;
+  const runs = clear($('engRuns')), body = clear($('engBody'));
+  ((st.mon && st.mon.trees) || []).forEach(function (t) {
+    const b = btn(clip(firstLine(t.request) || t.run_id, 24), '', function () { st.engRun = t.run_id; renderEng(); if (!st.engThreads[t.run_id]) loadThread(t.run_id, true, 'eng'); });
+    b.setAttribute('aria-pressed', st.engRun === t.run_id ? 'true' : 'false');
+    runs.appendChild(b);
+  });
+  runs.appendChild(btn('歷史會話（全部格子）', '', function () { st.engRun = '_cells'; renderEng(); }));
+  const lb = btn('後勤巡檢', '', function () { st.engRun = '_logi'; renderEng(); }); lb.setAttribute('aria-pressed', st.engRun === '_logi' ? 'true' : 'false'); runs.appendChild(lb);
+  if (st.engRun === '_cells') { put(body, engCells()); return; }
+  if (st.engRun === '_logi') { put(body, engLogi()); return; }
+  const th = st.engRun ? st.engThreads[st.engRun] : null;
+  if (!st.engRun) { put(body, el('p', 'hint', '還沒有任務。')); return; }
+  if (!th) { put(body, el('p', 'hint', '讀取中…')); return; }
+  if (th.error) { put(body, el('p', 'hint', th.error)); return; }
+  put(body, el('h3', '', '任務 ' + S(st.engRun) + '（' + S((th.head || {}).status) + '）'));
+  const out = th.outputs || {};
+  if (Array.isArray(out.qc) && out.qc.length) {
+    put(body, el('h3', '', '品管報告與收據'));
+    const tb = el('table'), hr = el('tr');
+    ['步驟', '誰', '品管', '輪數', '判定', '收據'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+    tb.appendChild(hr);
+    out.qc.forEach(function (q) {
+      const tr = el('tr');
+      [q.step, q.who, q.reviewer, q.rounds, q.human || q.verdict || q.status, q.receipt_path ? (q.receipt_verified ? '收據相符' : '有收據、未核對') : '無收據'].forEach(function (v) { tr.appendChild(el('td', '', S(v))); });
+      tb.appendChild(tr);
+    });
+    body.appendChild(tb);
+  }
+  const files = [];
+  (out.deliver_dirs || []).forEach(function (d) { (d.files || []).forEach(function (f) { files.push(S(f.path)); }); });
+  (out.results || []).forEach(function (r) { files.push(S(r && typeof r === 'object' ? (r.result_path || r.path || '') : r)); });
+  if (files.length) { put(body, el('h3', '', '驗收檔與成品')); put(body, el('pre', '', files.slice(0, 80).join('\n'))); }
+  put(body, el('h3', '', '完整對話串（含給 agent 的完整指令、品管、互驗）'));
+  (th.events || []).forEach(function (e) {
+    const n = el('div', 'ev');
+    put(n, put(el('div', 'eh'), el('b', '', ENG_TYPES[e.type] || S(e.type)), ' ' + mmdd(e.at) + ' ' + hhmm(e.at) + '・' + S(e.from) + (e.to ? ' → ' + S(e.to) : '') + '・' + S(e.title)));
+    if (e.text) put(n, el('pre', '', clip(e.text, 6000)));
+    body.appendChild(n);
+  });
+  (th.pairs || []).forEach(function (pr) {
+    const name = S(pr.name), got = st.pairs[name];
+    put(body, el('h3', '', '互驗逐字稿 ' + name + '（' + S(pr.turns) + ' 則）'), el('p', 'hint', S(pr.topic)));
+    if (!got) { put(body, el('p', 'hint', '讀取中…')); loadPair(name); return; }
+    if (got.error) { put(body, el('p', 'hint', got.error)); return; }
+    (Array.isArray(got.messages) ? got.messages : []).forEach(function (m) { put(body, el('pre', '', '#' + S(m.seq) + ' ' + S(m.speaker) + '：' + clip(m.text, 3000))); });
+  });
+  put(body, el('h3', '', '後勤巡檢'), el('p', 'hint', logiOf() ? logiSummary(logiOf()) + '（明細按上面「後勤巡檢」）' : '後勤巡檢資料還沒接上。'));
+}
+async function loadPair(name) {
+  st.pairs[name] = { loading: true, messages: [] };
+  try { st.pairs[name] = await api('pair', { name: name }); } catch (e) { st.pairs[name] = { error: '讀不到互驗逐字稿：' + errText(e) }; }
+  renderEng();
+}
+function engCells() {
+  const a = st.agents || {}, tb = el('table'), hr = el('tr');
+  ['狀態', '誰', '引擎', '標題', '最後一行', '更新', '編號'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+  tb.appendChild(hr);
+  allCells().forEach(function (c) {
+    const tr = el('tr');
+    [(STATE_WORD[c.state] || c.state) + (c.attention ? '／' + (ATTN_WORD[c.attention] || c.attention) : ''), c.bot ? botName(c.bot) : '', c.engine_label || c.engine, clip(c.title, 80), clip(c.last_line, 120), mmdd(c.updated_at) + ' ' + hhmm(c.updated_at) + (onStage(c) ? '' : '（不在主頁）'), c.job_id || c.task_id || c.id]
+      .forEach(function (v) { tr.appendChild(el('td', '', S(v))); });
+    tb.appendChild(tr);
+  });
+  return [el('p', 'hint', '共 ' + S(a.total || 0) + ' 格；這裡列狀態檔最前面 40 格加上全部 MMAbot 的格（' + S(allCells().length) + ' 格）。主頁只放 MMAbot 的格（正在跑、或近 24 小時跟任務有關的）。'), tb];
+}
+
+// ==== SECTION: LOGISTICS ====
+// 2-G 後勤巡檢：monitor 每輪帶一份 health 快照（monitor\health.json，MyBotsMonitor 每 5 分鐘寫）。
+// 任務展開最後一行「後勤：…」；有異常時左欄最底紅字「後勤異常：<第一項>（+N）」，點了進工程區看明細；過時或沒有資料灰字標明。
+// 只看，不放任何修復／重啟／重新巡檢按鈕。
+const LOGI_STATUS = { ok: '正常', warn: '注意', fail: '異常', unknown: '未知' };
+const LOGI_GROUP = { machine: '機器', nas: 'NAS', console: '總控台', schedule: '排程', disk: '磁碟', freshness: '資料新鮮度' }; // 同後端 GROUP_LABELS
+// G fix2：排程顯示後端的人話結果（result_text：執行中／正常／尚未執行／代碼 N），原始代碼不當主文字；舊資料沒有 result_text 就留空
+// （不把 null 當 0）。機器顯示路徑：primary＝主路徑、fallback:<host>＝備援 <host>；能不能通一律看狀態與說明，不看路徑。
+// console 的 fail_streak 不顯示；紅字只依後端 status。
+function logiResult(c) {
+  if (c.group === 'schedule') return typeof c.result_text === 'string' ? c.result_text : '';
+  if (c.group === 'machine' && typeof c.route === 'string') {
+    if (c.route === 'primary') return '主路徑';
+    if (c.route.indexOf('fallback:') === 0) return '備援 ' + c.route.slice('fallback:'.length);
+    return c.route;
+  }
+  return '';
+}
+function logiOf() { const m = st.mon; return m && m.health && typeof m.health === 'object' ? m.health : null; }
+function logiSummary(h) { return '後勤：' + S(h.summary || '').replace(/^後勤：/, ''); }
+function logiAnoms(h) { return Array.isArray(h.anomalies) ? h.anomalies : []; }
+function logiLine() {
+  const h = logiOf();
+  if (!h) return el('p', 'ops', OPS_NOTE);
+  const n = el('p', 'ops');
+  let t = logiSummary(h);
+  if (h.overall === 'ok' && !h.stale && t.indexOf('✓') < 0) t += ' ✓';
+  setText(n, t + (h.stale ? '（後勤資料過時' + (h.generated_at ? '，最後巡檢 ' + mmdd(h.generated_at) + ' ' + hhmm(h.generated_at) : '') + '）' : '') + (h.note ? '（' + S(h.note) + '）' : ''));
+  if (!h.stale && (h.overall === 'fail' || h.overall === 'warn')) n.classList.add('logibad');
+  return n;
+}
+function renderLogi() {
+  const box = clear($('logi')), h = logiOf();
+  if (!h) { box.hidden = true; return; }
+  const an = logiAnoms(h);
+  if (an.length) {
+    const first = an[0];
+    const b = btn('後勤異常：' + S(first.label || first.id) + (an.length > 1 ? '（+' + (an.length - 1) + '）' : ''), 'link logibad', function () {
+      st.engRun = '_logi'; $('eng').hidden = false; renderEng();
+    }, '點一下看後勤巡檢明細（工程區）');
+    b.dataset.logi = 'alert';
+    box.appendChild(b);
+  }
+  if (h.stale) put(box, el('div', 'hint logistale', '後勤資料過時' + (h.generated_at ? '（最後巡檢 ' + mmdd(h.generated_at) + ' ' + hhmm(h.generated_at) + '）' : '（還沒有巡檢資料）')));
+  box.hidden = !box.firstChild;
+}
+function engLogi() {
+  const h = logiOf();
+  if (!h) return [el('p', 'hint', '後勤巡檢資料還沒接上（monitor 沒有帶 health）。')];
+  const out = [el('h3', '', '後勤巡檢'), el('p', h.stale ? 'hint' : '', logiSummary(h) + '｜整體：' + (LOGI_STATUS[h.overall] || S(h.overall)) +
+    (h.generated_at ? '｜巡檢時間 ' + mmdd(h.generated_at) + ' ' + hhmm(h.generated_at) : '') + (h.stale ? '｜後勤資料過時' : ''))];
+  if (h.note) out.push(el('p', 'hint', S(h.note)));
+  const tb = el('table', 'logit'), hr = el('tr');
+  ['群', '項目', '狀態', '結果／路徑', '說明', '檢查時間', '異常起始', '延遲（ms）'].forEach(function (x) { hr.appendChild(el('th', '', x)); });
+  tb.appendChild(hr);
+  const since = {};
+  logiAnoms(h).forEach(function (a) { since[a.id] = a.since; });
+  (Array.isArray(h.checks) ? h.checks : []).forEach(function (c) {
+    const tr = el('tr'); tr.dataset.check = S(c.id);
+    [LOGI_GROUP[c.group] || c.group, c.label, LOGI_STATUS[c.status] || c.status, logiResult(c), c.detail, c.checked_at ? mmdd(c.checked_at) + ' ' + hhmm(c.checked_at) : '',
+      c.since || since[c.id] ? mmdd(c.since || since[c.id]) + ' ' + hhmm(c.since || since[c.id]) : '', c.latency_ms === undefined || c.latency_ms === null ? '' : c.latency_ms]
+      .forEach(function (v) { tr.appendChild(el('td', '', S(v))); });
+    if (c.status === 'fail' || c.status === 'warn') tr.classList.add('logibad');
+    tb.appendChild(tr);
+  });
+  out.push(tb);
+  return out;
+}
+
+// ==== SECTION: SETTINGS ====
+// 2-F（2026-10-20）：各頁現值讀後端 settings（board_api 轉 settings-get 的 sections＋etags）；可改的頁每個 section 一顆「儲存」，
+// 送 settings-set（expected_hash＝該 section 的 etag、by:"boss"、retry_request）。成功或 409 都重讀全部（etag 會互相影響）；
+// 409＝別處剛改過：換成最新真值、保留草稿，要Operator再按一次（新編號）。結果不明：保留同一筆 body 與編號，再按會原樣重送。
+// machines 永遠唯讀；通知暫不做。
+const SET_WRITE_LABEL = '改完按該段的「儲存」才會生效（改前自動備份；即時生效、不必重啟）';
+function openSet() {
+  $('set').hidden = false;
+  renderSet();
+  if (!st.setSaving) loadSettings();  // 每次打開都重讀（開機那份可能舊了；可改的頁要看真值）
+}
+let setLoadSeq = 0;
+// 讀設定：只採用最後一次發出的回應（較早送出、較晚回來的舊資料丟掉，不覆蓋新值與新 etag）。rid 有給＝順便查那一筆寫入的帳。
+async function loadSettings(rid) {
+  const seq = ++setLoadSeq;
+  let d = null;
+  try { d = await api('settings', rid ? { retry_request: rid } : {}); } catch (e) {
+    if (seq !== setLoadSeq) return null;
+    if (st.settings && st.settings.sections && !notWired(e)) {  // 重讀失敗：留著上一次讀到的值，頂端標明
+      st.settings = Object.assign({}, st.settings, { readError: '重讀失敗（' + errText(e) + '）：下面是上一次讀到的值，可能不是最新' });
+    } else {
+      st.settings = { error: notWired(e) ? '8791 還沒接上 settings 動詞（補丁已交派工框）；下面只列看板已知的現值。' : '讀不到設定：' + errText(e) };
+    }
+    applyEngEntry(); renderSet();
+    return null;
+  }
+  if (seq === setLoadSeq) { st.settings = d; applyEngEntry(); renderSet(); }
+  return d;
+}
+function applyEngEntry() {
+  const e = secOf('eng');
+  $('openEng').hidden = !!(e && e.show_entry === false);
+}
+function secOf(name) { const s = st.settings; return s && s.sections && typeof s.sections === 'object' ? s.sections[name] : null; }
+function canWrite(name) {
+  const s = st.settings;
+  return !!(s && s.writable === true && name !== 'machines' && secOf(name) && s.etags && typeof s.etags[name] === 'string');
+}
+function locked(name) { return !!st.setPending[name]; }  // 結果不明那一筆還沒釐清：這段不准再改
+function draftOf(name) { if (!st.setDraft[name]) st.setDraft[name] = {}; return st.setDraft[name]; }
+function newRid(name) { return 'ui-' + name + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+function sameJson(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+function shown(v) { return v === null || v === undefined || v === '' ? '未設定' : (Array.isArray(v) ? (v.length ? v.map(S).join('、') : '（無）') : S(v)); }
+// 每段的「要送的修改」：只放跟目前真值不同的欄位；沒有就回 null
+function changesFor(name) {
+  const d = st.setDraft[name] || {}, cur = secOf(name);
+  if (!cur) return null;
+  const out = {};
+  if (name === 'chief') {
+    if (d.model !== undefined && d.model !== cur.model) out.model = d.model;
+  } else if (name === 'bots') {
+    (Array.isArray(cur) ? cur : []).forEach(function (b) {
+      const x = d[b.id], one = {};
+      if (!x) return;
+      if (x.engine !== undefined && x.engine !== b.engine) one.engine = x.engine;  // 只送有改的那一欄
+      if (x.model !== undefined && x.model !== b.model) one.model = x.model;
+      if (Object.keys(one).length) out[b.id] = one;
+    });
+  } else if (name === 'pcs_local') {
+    const t = cur.ssh_tunnel || {};
+    if (d.default_model !== undefined && d.default_model !== cur.default_model) out.default_model = d.default_model;
+    if (d.remote_port !== undefined && d.remote_port !== t.remote_port) out.remote_port = d.remote_port;
+    if (d.lan_hostnames !== undefined && !sameJson(d.lan_hostnames, t.lan_hostnames)) out.lan_hostnames = d.lan_hostnames;
+  } else if (name === 'skills') {
+    (Array.isArray(cur) ? cur : []).forEach(function (t) {
+      const x = d[t.team];
+      if (x && !sameJson(x.slice().sort(), (t.enabled || []).slice().sort())) out[t.team] = x.slice();
+    });
+  } else if (name === 'teams') {
+    (Array.isArray(cur) ? cur : []).forEach(function (t) {
+      const x = d[t.id];
+      if (!x) return;
+      const one = {};
+      ['icon', 'color', 'leader_title'].forEach(function (k) { if (x[k] !== undefined && x[k] !== '' && x[k] !== t[k]) one[k] = x[k]; });
+      if (Object.keys(one).length) out[t.id] = one;
+    });
+  } else {  // quota／rules／deliver／eng：平的鍵值
+    Object.keys(d).forEach(function (k) { if (d[k] !== cur[k]) out[k] = d[k]; });
+  }
+  return Object.keys(out).length ? out : null;
+}
+const INT_FIELDS = { rules: ['max_tasks'], quota: ['switch_at_percent', 'max_age_hours'], pcs_local: ['remote_port'] };
+function badInts(name, changes) {
+  return (INT_FIELDS[name] || []).filter(function (k) { return k in changes && !Number.isInteger(changes[k]); });
+}
+// 409 之後：逐欄列「目前存的 → 你改的」，讓Operator比對再決定要不要再按
+function conflictLines(name) {
+  if (!secOf(name) || (st.settings && (st.settings.error || st.settings.readError))) return '（重讀失敗，還看不到最新的值，沒辦法比對；請關掉設定再打開重讀，看過再按「儲存」）';
+  const ch = changesFor(name), cur = secOf(name);
+  if (!ch) return '重讀後的值已經跟你改的一樣，不用再存。';
+  const lines = [];
+  if (name === 'bots' || name === 'teams' || name === 'skills') {
+    Object.keys(ch).forEach(function (id) {
+      const now = (Array.isArray(cur) ? cur : []).filter(function (x) { return (x.id || x.team) === id; })[0] || {};
+      if (name === 'skills') lines.push(S(id) + '：目前 ' + shown(now.enabled || []) + ' → 你改成 ' + shown(ch[id]));
+      else Object.keys(ch[id]).forEach(function (k) { lines.push(S(id) + ' ' + S(k) + '：目前 ' + shown(now[k]) + ' → 你改成 ' + shown(ch[id][k])); });
+    });
+  } else {
+    Object.keys(ch).forEach(function (k) {
+      const now = name === 'pcs_local' && k !== 'default_model' ? (cur.ssh_tunnel || {})[k] : cur[k];
+      lines.push(S(k) + '：目前 ' + shown(now) + ' → 你改成 ' + shown(ch[k]));
+    });
+  }
+  return lines.join('\n');
+}
+// 存成功：只清掉「送出去的那些值」；儲存中又改的欄位留著
+function pruneDraft(name, sent) {
+  const d = st.setDraft[name];
+  if (!d) return;
+  Object.keys(sent || {}).forEach(function (k) {
+    if ((name === 'bots' || name === 'teams') && d[k]) {
+      Object.keys(sent[k]).forEach(function (f) { if (sameJson(d[k][f], sent[k][f])) delete d[k][f]; });
+      if (!Object.keys(d[k]).length) delete d[k];
+    } else if (sameJson(d[k], sent[k])) {
+      delete d[k];
+    }
+  });
+  if (!Object.keys(d).length) delete st.setDraft[name];
+}
+function savedNote(name, body, r) {
+  pruneDraft(name, body.changes);
+  st.setNote[name] = { ok: true, text: '已存：' + (Array.isArray(r.changed) ? r.changed.map(S).join('、') : Object.keys(body.changes).join('、')) + (r.backup_dir ? '\n改前備份：' + S(r.backup_dir) : '') };
+}
+function failText(code, message, data) {
+  if (code === 'WRITE_FAILED') return '寫入失敗：' + clip(S(message), 300) + (data && data.backup_dir ? '\n改前備份：' + S(data.backup_dir) : '');
+  return '沒有存：' + clip(S(message || code), 400);
+}
+async function saveSection(name) {
+  if (!canWrite(name) || st.setSaving) return;
+  const pend = st.setPending[name];
+  if (pend && pend.state === 'pending') return checkPending(name);  // 後端帳是「執行到一半」：只能查，不能重送
+  let body;
+  if (pend) {
+    body = pend.body;  // 結果不明：原樣重送同一筆（同一 body、同一編號；後端冪等，不會寫兩次），不管畫面上的值
+  } else {
+    const changes = changesFor(name);
+    if (!changes) { st.setNote[name] = { text: '沒有要存的修改（跟目前的值一樣）' }; renderSet(); return; }
+    const bad = badInts(name, changes);
+    if (bad.length) { st.setNote[name] = { bad: true, text: '沒有送出：' + bad.join('、') + ' 要填整數' }; renderSet(); return; }
+    body = { section: name, changes: changes, expected_hash: st.settings.etags[name], by: 'boss', retry_request: newRid(name) };
+  }
+  st.setSaving = name; st.setNote[name] = { text: '儲存中…' }; renderSet();
+  let unsure = false, conflict = false;
+  try {
+    const r = await api('settings-set', body);
+    delete st.setPending[name];
+    savedNote(name, body, r);
+  } catch (e) {
+    const rejected = e instanceof ApiError && e.kind === 'api' && e.status >= 400 && e.status < 500 && UNKNOWN_CODES.indexOf(e.code) < 0;
+    if (e instanceof ApiError && e.code === 'CONFLICT') {
+      delete st.setPending[name]; conflict = true;
+    } else if (rejected) {
+      delete st.setPending[name];
+      st.setNote[name] = { bad: true, text: failText(e.code, e.message, e.data) };
+    } else {
+      st.setPending[name] = { body: body, state: 'unknown' }; unsure = true;
+    }
+  } finally {
+    st.setSaving = null;
+  }
+  if (unsure) return checkPending(name);
+  const fresh = await loadSettings();
+  if (conflict) {
+    st.setNote[name] = fresh ? { bad: true, text: '這一段剛被別處改過，已重讀。目前存的值與你的修改：\n' + conflictLines(name) + '\n看過沒問題再按一次「儲存」（會用新的編號）。' }
+      : { bad: true, text: '這一段剛被別處改過，但重讀失敗，還看不到最新的值。你的修改還留在框裡；請關掉設定再打開重讀，看過再按「儲存」。' };
+  }
+  renderSet();
+}
+// 結果不明：用 settings 的 retry_request 查後端的請求帳（＝request-show），依帳決定：存到／沒存／後端沒收到／執行到一半
+async function checkPending(name) {
+  const pend = st.setPending[name];
+  if (!pend) return;
+  const rid = pend.body.retry_request;
+  st.setSaving = name; st.setNote[name] = { text: '查這一筆有沒有存到…' }; renderSet();
+  let d = null;
+  try { d = await loadSettings(rid); } finally { st.setSaving = null; }
+  const r = d && d.request;
+  if (!r) {
+    if (pend.state === 'pending') {  // 已知執行到一半：查帳失敗不降級，照樣只能再查
+      st.setNote[name] = { bad: true, text: '這次查不到後端的帳（' + S(d ? '回應沒有帳' : '讀不到設定') + '）。上次查到的是「執行到一半」：仍不能重送；請 CEO 查 request-show ' + S(rid) + '，或稍後按「再查一次」。' };
+      renderSet();
+      return;
+    }
+    pend.state = 'unknown';
+    st.setNote[name] = { bad: true, text: '不確定有沒有存到，也查不到後端的帳（' + S(d ? '回應沒有帳' : '讀不到設定') + '）。按「再送一次」會原樣重送同一筆（編號 ' + S(rid) + '，不會寫兩次）。' };
+  } else if (r.state === 'completed') {
+    delete st.setPending[name];
+    savedNote(name, pend.body, r.result || {});
+    await loadSettings();
+  } else if (r.state === 'refused') {
+    delete st.setPending[name];
+    const rf = r.refusal || {};
+    st.setNote[name] = { bad: true, text: rf.code === 'CONFLICT' ? '沒有存：這一段剛被別處改過，已重讀。目前存的值與你的修改：\n' + conflictLines(name) : failText(rf.code, rf.message, null) };
+  } else if (r.state === 'absent') {
+    pend.state = 'unknown';
+    st.setNote[name] = { bad: true, text: '後端沒有收到這一筆（沒有帳）。按「再送一次」會原樣重送同一筆（編號 ' + S(rid) + '）。' };
+  } else {
+    pend.state = 'pending';
+    st.setNote[name] = { bad: true, text: '結果不明：後端執行到一半中斷，可能已經改了。不能換編號重送；請 CEO 查 request-show ' + S(rid) + '。按「再查一次」看最新狀態。' };
+  }
+  renderSet();
+}
+function opt(label, value, small) {
+  const r = el('div', 'opt'), a = el('span', '', label);
+  if (small) a.appendChild(el('small', '', small));
+  put(r, a, typeof value === 'string' || value === null || value === undefined ? el('span', 'v', value) : value);
+  return r;
+}
+function edRow() { const r = el('div', 'row ed'); for (let i = 0; i < arguments.length; i++) if (arguments[i]) r.appendChild(arguments[i]); return r; }
+// 控制項帶所屬段落（sec）：那一段結果不明時一律停用
+function textBox(value, onInput, attrs, sec) {
+  const i = el('input'); i.type = (attrs && attrs.type) || 'text'; i.value = value === null || value === undefined ? '' : S(value);
+  Object.keys(attrs || {}).forEach(function (k) { if (k !== 'type') i.setAttribute(k, attrs[k]); });
+  if (sec) { i.dataset.sec = sec; i.disabled = locked(sec); }
+  i.addEventListener('input', function () { onInput(i.value); });
+  return i;
+}
+function pick(options, value, onChange, label, sec) {
+  const sel = el('select');
+  if (label) sel.setAttribute('aria-label', label);
+  options.forEach(function (o) { const op = el('option', '', o[1]); op.value = o[0]; if (o[0] === value) op.selected = true; sel.appendChild(op); });
+  sel.value = value === null || value === undefined ? '' : value;
+  if (sec) { sel.dataset.sec = sec; sel.disabled = locked(sec); }
+  sel.addEventListener('change', function () { onChange(sel.value); });
+  return sel;
+}
+function checkBox(checked, onChange, label, sec) {
+  const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!checked;
+  if (label) cb.setAttribute('aria-label', label);
+  if (sec) { cb.dataset.sec = sec; cb.disabled = locked(sec); }
+  cb.addEventListener('change', function () { onChange(cb.checked, cb); });
+  return cb;
+}
+function toInt(v) { v = String(v).trim(); return /^-?\d+$/.test(v) ? Number(v) : v; }
+function saveBar(name, label) {
+  const bar = el('div', 'savebar'), note = st.setNote[name], pend = st.setPending[name];
+  if (!canWrite(name)) { put(bar, el('span', 'note', name === 'machines' ? '唯讀' : '目前不能改（設定後端還沒接上或讀不到）')); return bar; }
+  const b = btn(pend ? (pend.state === 'pending' ? '再查一次' : '再送一次（同一編號）') : (label || '儲存'), '', function () { saveSection(name); });
+  b.dataset.save = name;
+  b.disabled = !!st.setSaving;
+  put(bar, b);
+  if (pend) put(bar, el('span', 'note bad', '這一段鎖住到釐清為止：送出的是 ' + JSON.stringify(pend.body.changes)));
+  if (note) put(bar, el('span', 'note' + (note.bad ? ' bad' : (note.ok ? ' ok' : '')), note.text));
+  return bar;
+}
+function renderSet() {
+  if ($('set').hidden) return;
+  const nav = clear($('setNav')), body = clear($('setBody')), s = st.settings || {};
+  SET_PAGES.forEach(function (p) {
+    const b = btn(p[1], '', function () { st.setPage = p[0]; renderSet(); });
+    b.dataset.sp = p[0]; b.setAttribute('aria-pressed', st.setPage === p[0] ? 'true' : 'false');
+    nav.appendChild(b);
+  });
+  setText($('setMode'), !st.settings ? '讀取中…' : (s.writable === true ? SET_WRITE_LABEL : '目前只能看：' + S(s.backend_error || s.error || '設定後端還沒接上')));
+  if (!st.settings) { put(body, el('p', 'hint', '讀取中…')); return; }
+  if (s.error) put(body, el('p', 'ro', s.error));
+  if (s.readError) put(body, el('p', 'ro', s.readError));
+  const pg = st.setPage;
+  if (pg === 's1') {
+    put(body, el('p', 'lead', '成品預設放哪、最近用過的資料夾。'));
+    const d = s.deliver || {}, ds = secOf('deliver') || {}, dd = draftOf('deliver');
+    put(body, opt('成品根目錄', S(ds.root || d.root || '查無'), '固定（DELIVER_ROOT）'));
+    put(body, opt('預設上層資料夾', canWrite('deliver') ? textBox(dd.default_parent !== undefined ? dd.default_parent : ds.default_parent, function (v) { dd.default_parent = v.trim() ? v.trim() : null; }, { placeholder: '不填＝直接放根目錄', 'aria-label': '預設上層資料夾' }, 'deliver') : S(ds.default_parent || '未設定'),
+      '成品放「根目錄＼這一層＼<任務短名>_<日期>」；只准一層資料夾名，不填＝現行為'));
+    put(body, saveBar('deliver'));
+    put(body, opt('最近用過的資料夾', (d.recent || []).map(function (x) { return S(x.name); }).join('\n') || '查無'));
+  } else if (pg === 's2') {
+    put(body, el('p', 'lead', '主 CEO 與各 bot 用哪個模型、本地模型怎麼連。'));
+    const ch = (s.chief && s.chief.models) || [], cs = secOf('chief') || {}, cd = draftOf('chief');
+    const cur = cd.model !== undefined ? cd.model : (s.chief && s.chief.current);
+    if (canWrite('chief')) {
+      const sel = pick(ch.map(function (m) { return [S(m.id), S(m.label)]; }), cur, function (v) { cd.model = v; renderSet(); }, '主 CEO 模型', 'chief');
+      const paid = ch.filter(function (m) { return m.id === cur && m.paid; })[0];
+      put(body, opt('主 CEO 模型', edRow(sel, paid ? el('span', 'paid', FABLE_WARN) : null), 'Operator 10-20 定案：預設 Opus 5.5；Fable 5.1 只開放主 CEO 席'));
+      put(body, saveBar('chief'));
+    } else {
+      put(body, opt('主 CEO 預設模型', ch.length ? ch.map(function (m) { return S(m.label) + (m.id === (s.chief && s.chief.current) ? '（目前）' : '') + (m.note && m.id !== (s.chief && s.chief.current) ? '｜' + S(m.note) : ''); }).join('\n') : st.ceoModel, 'Operator 10-20 定案：預設 Opus 5.5，保留 Fable 5.1 可切'));
+    }
+    const bots = secOf('bots');
+    if (Array.isArray(bots) && canWrite('bots')) {
+      put(body, el('h3', '', '各 bot 的引擎與模型'), el('p', 'hint', '引擎只能選 Claude／Codex／Gemini（agy）；Fable 不能給一般 bot（只在上面的主 CEO 席）。'));
+      const tb = el('table'), hr = el('tr');
+      ['bot', '群', '引擎', '模型'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+      tb.appendChild(hr);
+      const bd = draftOf('bots');
+      bots.forEach(function (b) {
+        const x = bd[b.id] || {}, tr = el('tr'); tr.dataset.bot = S(b.id);
+        const eng = pick([['claude', 'Claude'], ['codex', 'Codex'], ['agy', 'Gemini（agy）']], x.engine !== undefined ? x.engine : b.engine, function (v) { (bd[b.id] = bd[b.id] || {}).engine = v; }, S(b.name) + ' 引擎', 'bots');
+        const mdl = textBox(x.model !== undefined ? x.model : b.model, function (v) { (bd[b.id] = bd[b.id] || {}).model = v.trim(); }, { 'aria-label': S(b.name) + ' 模型' }, 'bots');
+        [el('td', '', S(b.name) + '（' + S(b.id) + '）' + (b.role === 'pm' ? '・群主' : '')), el('td', '', b.team ? teamName(b.team) : '—')].forEach(function (td) { tr.appendChild(td); });
+        const t1 = el('td', 'ed'), t2 = el('td', 'ed'); t1.appendChild(eng); t2.appendChild(mdl); tr.appendChild(t1); tr.appendChild(t2);
+        tb.appendChild(tr);
+      });
+      put(body, tb, saveBar('bots', '儲存 bot 設定'));
+    } else {
+      visibleTeams().forEach(function (t) {
+        const b = botInfo(t.pm);
+        put(body, opt(S(t.name) + '預設', b ? S(b.engine) + (b.model ? '・' + S(b.model) : '') : '查無', '群主 ' + leadTitle(t) + ' 的設定'));
+      });
+    }
+    const pl = secOf('pcs_local');
+    if (pl && canWrite('pcs_local')) {
+      const pd = draftOf('pcs_local'), tn = pl.ssh_tunnel || {};
+      put(body, el('h3', '', '本地模型'));
+      put(body, opt('預設模型', pick((pl.models || []).map(function (m) { return [S(m), S(m)]; }), pd.default_model !== undefined ? pd.default_model : pl.default_model, function (v) { pd.default_model = v; }, 'PCS 預設模型', 'pcs_local')));
+      put(body, opt('遠端埠', textBox(pd.remote_port !== undefined ? pd.remote_port : tn.remote_port, function (v) { pd.remote_port = toInt(v); }, { type: 'number', min: '1024', max: '65535', 'aria-label': 'PCS 遠端埠' }, 'pcs_local'), '1024–65535'));
+      put(body, opt('區網位址', textBox((pd.lan_hostnames || tn.lan_hostnames || []).join(', '), function (v) { pd.lan_hostnames = v.split(/[,，\s]+/).filter(Boolean); }, { 'aria-label': 'PCS 區網位址' }, 'pcs_local'), '1–4 個 IPv4 或主機名，逗號分隔；ssh 別名 ' + S(tn.alias || '')));
+      put(body, saveBar('pcs_local', '儲存本地模型設定'));
+    } else {
+      const pv = (s.providers && s.providers.providers) || [];
+      pv.forEach(function (x) {
+        put(body, opt('LLM_Router：' + S(x.id), S(x.default_model || x.server_model || '') + (Array.isArray(x.models) ? '\n可用：' + x.models.map(S).join('、') : ''), S(x.protocol || '')));
+      });
+      if (s.providers && s.providers.error) put(body, el('p', 'hint', s.providers.error));
+    }
+    const lm = s.local_model || {};
+    put(body, opt('本地模型狀態', lm.up === false ? S(lm.note) : (lm.up ? '試寫台開著' : '查無'), '沒開時看板不會自己開服務'));
+  } else if (pg === 's3') {
+    const sk = s.skills || {};
+    put(body, el('p', 'lead', '共用技能正本 ' + S(sk.root || '') + '（' + S(sk.count || 0) + ' 個）；綠勾＝每個檔都跟 manifest 的雜湊相符。'));
+    const ss = secOf('skills');
+    if (Array.isArray(ss) && canWrite('skills')) {
+      put(body, el('h3', '', '每群可用的技能（勾了寫進群主的 skills.json）'));
+      const sd = draftOf('skills');
+      ss.forEach(function (t) {
+        const cur = sd[t.team] || (t.enabled || []).slice();
+        const det = el('details', 'skt'); det.dataset.team = S(t.team);
+        put(det, el('summary', '', teamName(t.team) + '（群主 ' + botName(t.pm) + '）・已勾 ' + cur.length));
+        const box = el('div', 'skl');
+        const avail = t.available || [], extra = (t.enabled || []).filter(function (n) { return avail.indexOf(n) < 0; });
+        avail.concat(extra).forEach(function (n) {
+          const lab = el('label', 'ed'), cb = checkBox(cur.indexOf(n) >= 0, function () {}, null, 'skills'); cb.dataset.skill = S(n);
+          if (extra.indexOf(n) >= 0) { lab.classList.add('paid'); cb.dataset.unknown = '1'; }
+          cb.addEventListener('change', function () {
+            const list = sd[t.team] = sd[t.team] || (t.enabled || []).slice(), i = list.indexOf(n);
+            if (cb.checked && i < 0) list.push(n); else if (!cb.checked && i >= 0) list.splice(i, 1);
+          });
+          put(lab, cb, ' ' + S(n) + (extra.indexOf(n) >= 0 ? '（不在技能清單：存之前要取消勾選，否則會被拒）' : '')); box.appendChild(lab);
+        });
+        det.appendChild(box); body.appendChild(det);
+      });
+      put(body, saveBar('skills', '儲存技能'));
+    }
+    if (sk.error) put(body, el('p', 'ro', sk.error));
+    put(body, el('h3', '', '技能正本校驗'), el('p', 'hint', '校驗通過 ' + S(sk.ok_count || 0) + '／' + S(sk.count || 0) + (sk.generated_at ? '・manifest ' + S(sk.generated_at) : '')));
+    const hd = el('div', 'sk'); put(hd, el('b', '', '技能'), el('b', '', '校驗'), el('b', '', '說明'));
+    body.appendChild(hd);
+    (sk.skills || []).forEach(function (r) {
+      const row = el('div', 'sk'); row.dataset.skill = S(r.name);
+      put(row, el('span', '', S(r.name) + (r.linked ? '（連結）' : '')), el('span', r.ok ? 'ok' : 'no', r.ok ? '✓' : '✗'), el('span', 'hint', S(r.why || r.lint || '')));
+      body.appendChild(row);
+    });
+  } else if (pg === 's4') {
+    put(body, el('p', 'lead', '七個大群的名稱、群主、職掌與班底（系統維運不列大群，包含在每個任務的後勤）。名稱、群主、班底本期不能改。'));
+    const ts = secOf('teams');
+    if (Array.isArray(ts) && canWrite('teams')) {
+      const td = draftOf('teams'), tb = el('table'), hr = el('tr');
+      ['群', '群主', '圖示', '顏色', '群主稱呼'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+      tb.appendChild(hr);
+      ts.forEach(function (t) {
+        const x = td[t.id] || {}, tr = el('tr'); tr.dataset.team = S(t.id);
+        const set = function (k) { return function (v) { (td[t.id] = td[t.id] || {})[k] = v.trim(); }; };
+        tr.appendChild(el('td', '', S(t.name) + '（' + S(t.id) + '）'));
+        tr.appendChild(el('td', '', botName(t.pm)));
+        [['icon', '1–4 字，可 emoji', '圖示'], ['color', '#RRGGBB', '顏色'], ['leader_title', '1–20 字', '群主稱呼']].forEach(function (f) {
+          const td2 = el('td', 'ed'), v = x[f[0]] !== undefined ? x[f[0]] : t[f[0]];
+          td2.appendChild(textBox(v, set(f[0]), { placeholder: t[f[0]] === null || t[f[0]] === undefined ? '未設定（' + f[1] + '）' : f[1], 'aria-label': S(t.name) + ' ' + f[2] }, 'teams'));
+          tr.appendChild(td2);
+        });
+        tb.appendChild(tr);
+      });
+      put(body, tb, el('p', 'hint', '留空＝不改（目前沒設的顯示「未設定」）。'), saveBar('teams', '儲存群設定'));
+    }
+    visibleTeams().forEach(function (t) {
+      put(body, opt(leadTitle(t) + '・' + S(t.name), S(t.scope) + '\n班底：' + (t.members || []).map(botName).join('、'), '群主 ' + botName(t.pm) + '（' + S(t.pm) + '）'));
+    });
+  } else if (pg === 's5') {
+    put(body, el('p', 'lead', '一次最多幾張工單、額度到多少換家。'));
+    const rs = secOf('rules'), qs = secOf('quota');
+    if (rs && canWrite('rules')) {
+      const rd = draftOf('rules');
+      put(body, opt('整棵任務最多派出', textBox(rd.max_tasks !== undefined ? rd.max_tasks : rs.max_tasks, function (v) { rd.max_tasks = toInt(v); }, { type: 'number', min: '1', max: '15', 'aria-label': '最多派出工單數' }, 'rules'), '1–15 張；只影響之後新開的任務'), saveBar('rules'));
+    } else {
+      put(body, opt('整棵任務最多派出', (s.rules && s.rules.max_tasks ? S(s.rules.max_tasks) : '查無') + ' 張工單', '每張經獨立品管（執行與驗收不同家）'));
+    }
+    if (qs && canWrite('quota')) {
+      const qd = draftOf('quota');
+      const num = function (k) { return function (v) { qd[k] = toInt(v); }; };
+      put(body, opt('額度用到幾 % 換家', textBox(qd.switch_at_percent !== undefined ? qd.switch_at_percent : qs.switch_at_percent, num('switch_at_percent'), { type: 'number', min: '50', max: '99', 'aria-label': '換家門檻百分比' }, 'quota'), '50–99'),
+        opt('額度資料多舊當查無（小時）', textBox(qd.max_age_hours !== undefined ? qd.max_age_hours : qs.max_age_hours, num('max_age_hours'), { type: 'number', min: '1', max: '24', 'aria-label': '額度資料有效小時' }, 'quota'), '1–24'),
+        saveBar('quota', '儲存額度門檻'));
+    }
+  } else if (pg === 's6') {
+    put(body, el('p', 'lead', 'local-box／remote-box／gpu-box／Mac 的連線（ssh 別名，唯讀）。'));
+    const m = s.machines || {};
+    put(body, opt('ssh 別名', (m.hosts || []).map(S).join('、') || '查無', S(m.ssh_config || '')));
+  } else if (pg === 's7') {
+    put(body, el('p', 'lead', '要你回答、要你放行、任務完成時怎麼通知。'));
+    put(body, opt('手機推送', S((s.notify && s.notify.note) || '暫不做（Operator 2026-10-20 定案）')));
+  } else if (pg === 's8') {
+    put(body, el('p', 'lead', '深淺色、字級、格子並排數。'));
+    put(body, opt('深淺色', '跟系統設定'), opt('格子並排', '寬螢幕 3 欄、窄螢幕 1 欄'));
+  } else {
+    put(body, el('p', 'lead', '工程區顯示哪些、保留多久。'));
+    const es = secOf('eng');
+    if (es && canWrite('eng')) {
+      const ed = draftOf('eng'), lab = el('label', 'ed');
+      const cb = checkBox(ed.show_entry !== undefined ? ed.show_entry : es.show_entry !== false, function (v) { ed.show_entry = v; }, '左欄顯示工程區入口', 'eng');
+      put(lab, cb, ' 左欄最底顯示「工程區」入口');
+      put(body, opt('工程區入口', lab, '關掉後只能從這裡再打開'), saveBar('eng'));
+    } else {
+      put(body, opt('工程區', '預設收起；左欄最底「工程區」打開'));
+    }
+  }
+}
+
+// ==== SECTION: LOAD ====
+async function loadBots() {
+  try {
+    const d = await api('bots', {});
+    st.bots = Array.isArray(d.bots) ? d.bots : [];
+    const tm = d.teams || {};
+    st.teams = Array.isArray(tm.teams) ? tm.teams : (Array.isArray(tm) ? tm : []);
+    if (tm.chief) st.chief = S(tm.chief);
+    const ch = botInfo(st.chief);
+    if (ch && ch.model) setText($('ceoName'), '主 CEO・' + (/opus-5-5/.test(S(ch.model)) ? 'Claude Opus 5.5' : S(ch.model)) + '（預設；設定可看 Fable 5.1 選項）');
+    buildBotTeam();
+  } catch (e) {
+    st.bots = st.bots || [];
+    toast('讀不到群：' + errText(e));
+  }
+  renderGroups(); renderPanes();
+}
+async function loadQuota() {
+  try { st.quota = await api('quota', {}); } catch (e) {
+    if (!st.quota || st.quota.error) st.quota = { error: notWired(e) ? '8791 還沒接上額度動詞' : '額度讀不到：' + errText(e) };
+  }
+  renderQuota();
+}
+async function loadMon() {
+  try { st.mon = await api('monitor', { limit: TASKS_MAX }); } catch (e) {
+    if (!st.mon || st.mon.error) st.mon = { error: notWired(e) ? '8791 還沒接上 monitor 動詞' : '任務讀不到：' + errText(e) };
+  }
+  renderTasks(); refreshThreads(); renderBadges(); renderEng(); renderLogi();
+}
+async function loadAgents() {
+  try { st.agents = await api('agents', {}); st.agentError = null; } catch (e) {
+    st.agentError = errText(e);
+    if (!st.agents || st.agents.error) st.agents = { error: notWired(e) ? '8791 還沒接上 agents 動詞' : '格子讀不到：' + errText(e) + '（每 12 秒重試）', unwired: notWired(e) };
+  }
+  renderGroups(); renderPanes(); renderBadges(); renderOps();
+}
+function boardTick() { st.tick++; loadQuota(); loadMon(); if (st.tick % 4 === 0) { loadBots(); loadFrames(); } }
+function agentTick() { if (!st.agents || (st.agents.error && !st.agents.unwired) || st.agents.source === 'live') loadAgents(); } // 讀失敗也每 12 秒重試；未接線與假資料不輪詢
+function startPolling() {
+  if (!st.boardTimer) st.boardTimer = setInterval(boardTick, BOARD_POLL_MS);
+  if (!st.agentTimer) st.agentTimer = setInterval(agentTick, AGENT_POLL_MS);
+  if (!st.chatTimer) st.chatTimer = setInterval(chatTick, CHAT_POLL_MS);
+}
+function stopPolling() {
+  clearInterval(st.boardTimer); clearInterval(st.agentTimer); clearInterval(st.chatTimer);
+  st.boardTimer = null; st.agentTimer = null; st.chatTimer = null;
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') stopPolling(); else { boardTick(); loadAgents(); chatTick(); startPolling(); }
+});
+
+async function init() {
+  $('openAgentBoard').addEventListener('click', function () { setAgentBoard($('agentBoard').hidden); });
+  $('closeAgentBoard').addEventListener('click', function () { setAgentBoard(false); });
+  $('agentSearch').addEventListener('input', renderAgentBoard);
+  $('agentShowIdle').addEventListener('change', renderAgentBoard);
+  $('agentRefresh').addEventListener('click', loadAgents);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('agentBoard').hidden) { e.preventDefault(); setAgentBoard(false); } });
+  $('ceoIcon').appendChild(icon('chief'));
+  $('ceoMax').addEventListener('click', function () { st.maxPane = st.maxPane === 'ceo' ? null : 'ceo'; renderPanes(); });
+  setText($('chatModeLabel'), RT_TEXT.mode); setText($('chatLineupLabel'), RT_TEXT.lineup);
+  $('chatMode').setAttribute('aria-label', RT_TEXT.mode); $('chatLineup').setAttribute('aria-label', RT_TEXT.lineupAria);
+  Array.from($('chatMode').childNodes).filter(function (o) { return o.tagName === 'OPTION'; }).forEach(function (o) { setText(o, o.value === 'roundtable' ? RT_TEXT.roundtableMode : RT_TEXT.directMode); });
+  const savedMode = storedChat('mybots.mode', 'direct');
+  $('chatMode').value = savedMode === 'roundtable' ? 'roundtable' : 'direct';
+  $('chatLineup').value = storedChat('mybots.lineup', RT_TEXT.defaultLineup);
+  renderLineups([], null); // Show the stored/default label even before chief-log is available.
+  $('lineupWrap').hidden = $('chatMode').value !== 'roundtable';
+  $('chatMode').addEventListener('change', function () { saveChat('mybots.mode', $('chatMode').value); $('lineupWrap').hidden = $('chatMode').value !== 'roundtable'; });
+  $('chatLineup').addEventListener('change', function () { saveChat('mybots.lineup', $('chatLineup').value); });
+  $('chatSend').addEventListener('click', onSend);
+  $('chatLog').addEventListener('scroll', function () {
+    const log = $('chatLog');
+    st.chatPinned = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  });
+  $('chatIn').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) onSend(); });
+  $('openEng').addEventListener('click', openEng);
+  $('engClose').addEventListener('click', function () { $('eng').hidden = true; });
+  $('openSet').addEventListener('click', openSet);
+  $('setClose').addEventListener('click', function () { $('set').hidden = true; });
+  renderChat();
+  loadChat();
+  await loadBots();
+  await Promise.all([loadQuota(), loadMon(), loadAgents(), loadFrames(), loadSettings()]);
+  if (document.visibilityState !== 'hidden') startPolling();
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+ "_note": "假資料（WO3 介面用，舊格式）：只有在找不到工單 2 的 Records\\Reports\\BotForge\\monitor\\status.json 時才用；頁面會標「假資料」。",
+ "generated_at": "2026-10-19T12:00:00+08:00",
+ "agents": [
+  {"id": "cell_scout_1", "engine": "claude", "bot": "scout", "model": "claude-sonnet-5-5", "title": "查 8791 agy 代理的 token 用量", "cwd": "BOTFORGE_HOME\\Projects\\09.Harness\\Project.BotForge", "state": "working", "attention": null, "last_line": "讀 job_20261019_004910.steps.jsonl 第 12 筆…", "updated_at": "2026-10-19T11:59:40+08:00", "pid": 0},
+  {"id": "cell_auditor_1", "engine": "codex", "bot": "auditor", "model": "gpt-6.1-sol", "title": "驗收介紹包字數", "cwd": "BOTFORGE_HOME\\Projects\\09.Harness\\Project.BotForge\\deliverables", "state": "blocked", "attention": "approval", "last_line": "要寫入 deliverables 外的檔，等Operator放行", "updated_at": "2026-10-19T11:55:02+08:00", "pid": 0},
+  {"id": "cell_penman_1", "engine": "agy", "bot": "penman", "model": "gemini-4-argon-low", "title": "改寫第二則介紹文", "cwd": "BOTFORGE_HOME\\Projects\\09.Harness\\Project.BotForge\\deliverables\\MyBots_對外介紹包_20261016", "state": "waiting", "attention": "input", "last_line": "問：要保留『不同腦』這個說法嗎？", "updated_at": "2026-10-19T11:50:10+08:00", "pid": 0},
+  {"id": "cell_wenku_1", "engine": "pcs_local", "bot": "wenku", "model": "qwen3.8-27b-styles", "title": "persona-b文風試寫", "cwd": null, "state": "done", "attention": null, "last_line": "已交回 3 段試寫", "updated_at": "2026-10-19T11:31:00+08:00", "pid": 0},
+  {"id": "cell_analyst_1", "engine": "claude", "bot": "analyst", "model": "claude-haiku-5-5", "title": "整理事實底稿", "cwd": "BOTFORGE_HOME\\Projects\\09.Harness\\Project.BotForge", "state": "working", "attention": "stale", "last_line": "（12 分鐘沒有新輸出）", "updated_at": "2026-10-19T11:47:00+08:00", "pid": 0}
+ ]
+}
