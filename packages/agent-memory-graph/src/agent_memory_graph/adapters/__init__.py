@@ -1,0 +1,2 @@
+"""Future source-specific adapters."""
+

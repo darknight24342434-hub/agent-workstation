@@ -1,0 +1,16 @@
+[storage]
+db_path = "data/db/memory.sqlite3"
+raw_dir = "data/raw"
+index_dir = "data/index"
+exports_dir = "data/exports"
+
+[ingestion]
+redact_secrets = true
+max_file_size_mb = 25
+
+[search]
+default_limit = 10
+
+[agents]
+default_context_limit = 8
+

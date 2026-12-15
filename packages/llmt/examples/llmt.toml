@@ -1,0 +1,38 @@
+llama_server = "tools/llama.cpp/llama-server"
+root = "./workspace"
+models_dir = "models"
+gguf_dir = "gguf"
+runs_dir = "runs"
+data_dir = "data"
+logs_dir = "logs"
+webui_dir = "webui"
+scripts_dir = "scripts"
+registry = "registry.json"
+python = "python"
+pythonw = "pythonw"
+convert_lora = "tools/llama.cpp/convert_lora_to_gguf.py"
+default_base = "main"
+side_dirs = []
+
+[ports]
+tryout = 8098
+rate = 8099
+eval = 8104
+
+[serve]
+ctx = 16384
+parallel = 1
+alias = "main"
+default_loras = []
+
+[base.main]
+hf = "models/main"
+gguf = "gguf/main.gguf"
+label = "Main model"
+required = true
+
+[gpu]
+free_below_mb = 6144
+max_util_pct = 5
+wait_max_min = 10
+poll_s = 10
